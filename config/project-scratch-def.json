@@ -1,6 +1,8 @@
 {
   "orgName": "Demo company",
   "edition": "Developer",
+  "language": "en_US",
+  "country": "VN",
   "features": ["EnableSetPasswordInApi"],
   "settings": {
     "lightningExperienceSettings": {
