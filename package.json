@@ -12,6 +12,8 @@
     "test:unit:coverage": "sfdx-lwc-jest --coverage",
     "prettier": "prettier --write \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
     "prettier:verify": "prettier --check \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
+    "data:seed": "sf apex run --file scripts/apex/seed-demo-data.apex",
+    "data:clean": "sf apex run --file scripts/apex/cleanup-demo-data.apex",
     "prepare": "husky || true",
     "precommit": "lint-staged"
   },
