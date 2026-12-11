@@ -128,13 +128,13 @@ void seed(Integer accountCount) {
         Decimal revenue;
         Integer employees;
         if (tier == 3) {
-            revenue = randInt(500, 5000) * 1000000;
+            revenue = randInt(500, 5000) * 1000000L;
             employees = randInt(2000, 20000);
         } else if (tier == 2) {
-            revenue = randInt(50, 499) * 1000000;
+            revenue = randInt(50, 499) * 1000000L;
             employees = randInt(200, 1999);
         } else {
-            revenue = randInt(1, 49) * 1000000;
+            revenue = randInt(1, 49) * 1000000L;
             employees = randInt(10, 199);
         }
         List<String> location = locations[randInt(0, locations.size() - 1)];
