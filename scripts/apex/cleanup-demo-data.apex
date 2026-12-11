@@ -18,6 +18,7 @@ delete opportunities;
 delete contacts;
 delete [SELECT Id FROM Account WHERE Id IN :accountIds];
 
+// Print log
 System.debug(LoggingLevel.ERROR, 'Demo data deleted: '
     + accountIds.size() + ' Accounts, '
     + contacts.size() + ' Contacts, '
