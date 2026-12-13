@@ -3,6 +3,10 @@
  */
 public with sharing class AccountInsightsService {
     /**
+     * @description Yearly won revenue that earns the maximum Revenue score of 100.
+     */
+    private static final Decimal REVENUE_TARGET = 100000;
+    /**
      * @description Default constructor.
      */
     public AccountInsightsService() {
@@ -17,20 +21,93 @@ public with sharing class AccountInsightsService {
         AccountInsightsDTO dto = new AccountInsightsDTO();
         dto.score = 80;
         // Revenue
-        Decimal amountPerYear = AccountInsightsSelector.getAmountPerYear(
+        Decimal revenue12m = AccountInsightsSelector.getAmountPerYear(
             accountId
         );
-        String displayValue =
-            '$' +
-            (amountPerYear == null ? '0' : amountPerYear.format()) +
-            ' / Year';
-        dto.addFactor(
-            'revenue', // key
-            'Revenue', // label
-            80, // score
-            20, // weight
-            displayValue // displayValue
+        addFactor(
+            dto,
+            new Map<String, Decimal>{ 'revenue' => revenue12m },
+            'revenue'
         );
+        // Open Cases
+        Map<String, Decimal> openCaseCounts = AccountInsightsSelector.getOpenCaseCountsByPriority(
+            accountId
+        );
+        addFactor(dto, openCaseCounts, 'openCases');
+        // Last Activity
+        addFactor(dto, new Map<String, Decimal>(), 'lastActivity');
+        // Win Rate
+        addFactor(dto, new Map<String, Decimal>(), 'winRate');
         return dto;
+    }
+
+    /**
+     * @description Scores one factor from its input values and adds it to the DTO.
+     * @param dto DTO to add the factor to.
+     * @param values Input values for the factor (e.g. 'revenue' => amount, or Priority => open Case count).
+     * @param key Key of the factor to add ('revenue', 'openCases', 'lastActivity' or 'winRate').
+     */
+    private static void addFactor(
+        AccountInsightsDTO dto,
+        Map<String, Decimal> values,
+        String key
+    ) {
+        switch on key {
+            when 'revenue' {
+                String displayValue =
+                    '$' +
+                    values.get('revenue').format() +
+                    ' / Year';
+                Decimal score = Math.min(
+                    100,
+                    values.get('revenue') / REVENUE_TARGET * 100
+                );
+                dto.addFactor(
+                    key, // key
+                    'Revenue', // label
+                    score, // score
+                    20, // weight
+                    displayValue // displayValue
+                );
+            }
+            when 'openCases' {
+                Decimal openCaseNum = 0;
+                Decimal highCaseNum = 0;
+                for (Decimal val : values.values()) {
+                    openCaseNum += val;
+                }
+                highCaseNum = values.get('High');
+                dto.addFactor(
+                    key, // key
+                    'Open Cases', // label
+                    100, // score
+                    30, // weight
+                    openCaseNum +
+                        ' case (' +
+                        highCaseNum +
+                        ' High)' // displayValue
+                );
+            }
+            when 'lastActivity' {
+                dto.addFactor(
+                    key, // key
+                    'Last Activity', // label
+                    100, // score
+                    30, // weight
+                    '12 days ago' // displayValue
+                );
+            }
+            when 'winRate' {
+                dto.addFactor(
+                    key, // key
+                    'Win Rate', // label
+                    100, // score
+                    30, // weight
+                    '6 of 8 opportunities closed' // displayValue
+                );
+            }
+            when else {
+            }
+        }
     }
 }
