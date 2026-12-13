@@ -85,7 +85,17 @@
                                     </p>
                                 </template>
                             </section>
-                            <p>"Cold" account alert: no activity or email in the last X days</p>
+                            <template lwc:if={hasActivityInfo}>
+                                <template lwc:if={isCold}>
+                                    <div class="cold-alert slds-notify slds-notify_alert slds-alert_warning slds-m-horizontal_small slds-m-bottom_medium" role="alert">
+                                        <lightning-icon class="slds-m-right_x-small" icon-name="utility:warning" size="x-small" alternative-text="Warning"></lightning-icon>
+                                        <span class="cold-alert__text">{coldMessage}</span>
+                                    </div>
+                                </template>
+                                <template lwc:else>
+                                    <p class="cold-status slds-text-body_small slds-text-color_weak slds-p-horizontal_small slds-m-bottom_medium">{lastActivityMessage}</p>
+                                </template>
+                            </template>
                             <p>360° timeline: opportunities, cases, emails, meetings and contracts on a single timeline</p>
                         </div>
                         <p slot="footer">Card Footer</p>

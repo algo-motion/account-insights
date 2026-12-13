@@ -79,6 +79,28 @@ export default class AccountInsights extends LightningElement {
         );
     }
 
+    get hasActivityInfo() {
+        return !!this.health?.data && this.health.data.isCold !== undefined;
+    }
+
+    get isCold() {
+        return this.health.data.isCold === true;
+    }
+
+    get coldMessage() {
+        const days = this.health.data.daysSinceLastActivity;
+        if (days === null || days === undefined) {
+            return "No activity recorded yet";
+        }
+        return `No activity in the last ${days} ${days === 1 ? "day" : "days"}`;
+    }
+
+    get lastActivityMessage() {
+        const days = this.health.data.daysSinceLastActivity;
+        if (days === 0) return "Last activity: today";
+        return `Last activity: ${days} ${days === 1 ? "day" : "days"} ago`;
+    }
+
     get factors() {
         const factors = this.health.data.factors;
         const minScore = Math.min(...factors.map((f) => f.score));

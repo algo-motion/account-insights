@@ -18,12 +18,33 @@ public with sharing class AccountInsightsDTO {
     @AuraEnabled
     public List<Factor> factors { get; set; }
     /**
+     * @description Date of the most recent activity; null when there is none.
+     */
+    @AuraEnabled
+    public Date lastActivityDate { get; set; }
+    /**
+     * @description Days elapsed since the last activity; null when there is none.
+     */
+    @AuraEnabled
+    public Integer daysSinceLastActivity { get; set; }
+    /**
+     * @description True when there is no activity or it is older than the threshold.
+     */
+    @AuraEnabled
+    public Boolean isCold { get; set; }
+    /**
+     * @description Number of days without activity after which the Account is cold.
+     */
+    @AuraEnabled
+    public Integer coldThresholdDays { get; set; }
+    /**
      * @description Creates an empty DTO with score 0 and the current timestamp.
      */
     public AccountInsightsDTO() {
         this.score = 0;
         this.calculatedAt = Datetime.now();
         this.factors = new List<Factor>();
+        this.isCold = false;
     }
 
     /**
