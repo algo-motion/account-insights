@@ -4,79 +4,38 @@
         <lightning-layout>
             <lightning-layout-item padding="around-small">
                 <div class="header-column">
-                    <lightning-card
-                        variant="Narrow"
-                        title="Account Health Overview"
-                        icon-name="standard:account"
-                    >
+                    <lightning-card  variant="Narrow"  title="Account Health Overview" icon-name="standard:account">
                         <div>
-                            <section
-                                class="health-score slds-p-horizontal_small slds-m-bottom_medium"
-                            >
-                                <div
-                                    class="slds-grid slds-grid_vertical-align-center slds-m-bottom_small"
-                                >
-                                    <h3 class="slds-text-heading_small">
-                                        Health Score
-                                    </h3>
+                            <section class="health-score slds-p-horizontal_small slds-m-bottom_medium">
+                                <div class="slds-grid slds-grid_vertical-align-center slds-m-bottom_small">
+                                    <h3 class="slds-text-heading_small">Health Score</h3>
                                     <template lwc:if={hasData}>
-                                        <lightning-helptext
-                                            class="slds-m-left_xx-small"
-                                            content={weightsHelpText}
-                                        ></lightning-helptext>
+                                        <lightning-helptext class="slds-m-left_xx-small" content={weightsHelpText}></lightning-helptext>
                                     </template>
                                 </div>
 
                                 <template lwc:if={isLoading}>
-                                    <div
-                                        class="health-score__placeholder slds-is-relative"
-                                    >
-                                        <lightning-spinner
-                                            size="small"
-                                            alternative-text="Loading Health Score"
-                                        ></lightning-spinner>
+                                    <div class="health-score__placeholder slds-is-relative">
+                                        <lightning-spinner size="small" alternative-text="Loading Health Score"></lightning-spinner>
                                     </div>
                                 </template>
 
                                 <template lwc:elseif={hasError}>
-                                    <div
-                                        class="health-score__placeholder slds-grid slds-grid_vertical slds-grid_vertical-align-center slds-grid_align-center"
-                                    >
-                                        <p
-                                            class="slds-text-color_error slds-m-bottom_x-small"
-                                        >
-                                            {errorMessage}
-                                        </p>
-                                        <lightning-button
-                                            label="Retry"
-                                            icon-name="utility:refresh"
-                                            onclick={handleRetry}
-                                        ></lightning-button>
+                                    <div class="health-score__placeholder slds-grid slds-grid_vertical slds-grid_vertical-align-center slds-grid_align-center">
+                                        <p class="slds-text-color_error slds-m-bottom_x-small">{errorMessage}</p>
+                                        <lightning-button label="Retry" icon-name="utility:refresh" onclick={handleRetry}></lightning-button>
                                     </div>
                                 </template>
 
                                 <template lwc:elseif={isEmpty}>
-                                    <div
-                                        class="health-score__placeholder slds-grid slds-grid_vertical slds-grid_vertical-align-center slds-grid_align-center"
-                                    >
-                                        <lightning-icon
-                                            icon-name="utility:info"
-                                            size="small"
-                                            alternative-text="Information"
-                                        ></lightning-icon>
-                                        <p
-                                            class="slds-text-color_weak slds-m-top_x-small"
-                                        >
-                                            Not enough data to calculate the
-                                            Health Score.
-                                        </p>
+                                    <div class="health-score__placeholder slds-grid slds-grid_vertical slds-grid_vertical-align-center slds-grid_align-center">
+                                        <lightning-icon icon-name="utility:info" size="small" alternative-text="Information"></lightning-icon>
+                                        <p class="slds-text-color_weak slds-m-top_x-small">Not enough data to calculate the Health Score.</p>
                                     </div>
                                 </template>
 
                                 <template lwc:else>
-                                    <div
-                                        class="slds-grid slds-grid_vertical-align-center slds-m-bottom_medium"
-                                    >
+                                    <div class="slds-grid slds-grid_vertical-align-center slds-m-bottom_medium">
                                         <lightning-progress-ring
                                             value={score}
                                             variant={ringVariant}
@@ -84,37 +43,18 @@
                                             aria-label={scoreAriaLabel}
                                         ></lightning-progress-ring>
                                         <div class="slds-m-left_small">
-                                            <div
-                                                class="slds-text-heading_large"
-                                            >
-                                                {score}
-                                            </div>
-                                            <lightning-badge
-                                                label={statusLabel}
-                                                class={statusBadgeClass}
-                                            ></lightning-badge>
+                                            <div class="slds-text-heading_large">{score}</div>
+                                            <lightning-badge label={statusLabel} class={statusBadgeClass}></lightning-badge>
                                         </div>
                                     </div>
 
                                     <ul>
-                                        <template
-                                            for:each={factors}
-                                            for:item="factor"
-                                        >
-                                            <li
-                                                key={factor.key}
-                                                class="slds-m-bottom_small"
-                                            >
-                                                <div
-                                                    class="slds-grid slds-grid_align-spread"
-                                                >
-                                                    <span
-                                                        class="slds-text-body_regular"
-                                                    >
+                                        <template for:each={factors} for:item="factor">
+                                            <li key={factor.key} class="slds-m-bottom_small">
+                                                <div class="slds-grid slds-grid_align-spread">
+                                                    <span class="slds-text-body_regular">
                                                         {factor.label}
-                                                        <template
-                                                            lwc:if={factor.isWeakest}
-                                                        >
+                                                        <template lwc:if={factor.isWeakest}>
                                                             <lightning-icon
                                                                 class="slds-m-left_xx-small"
                                                                 icon-name="utility:warning"
@@ -124,28 +64,15 @@
                                                             ></lightning-icon>
                                                         </template>
                                                     </span>
-                                                    <span
-                                                        class="slds-text-title_bold"
-                                                        >{factor.score}</span
-                                                    >
+                                                    <span class="slds-text-title_bold">{factor.score}</span>
                                                 </div>
-                                                <lightning-progress-bar
-                                                    value={factor.score}
-                                                    size="small"
-                                                    aria-label={factor.ariaLabel}
-                                                ></lightning-progress-bar>
-                                                <p
-                                                    class="slds-text-body_small slds-text-color_weak"
-                                                >
-                                                    {factor.displayValue}
-                                                </p>
+                                                <lightning-progress-bar value={factor.score} size="small" aria-label={factor.ariaLabel}></lightning-progress-bar>
+                                                <p class="slds-text-body_small slds-text-color_weak">{factor.displayValue}</p>
                                             </li>
                                         </template>
                                     </ul>
 
-                                    <p
-                                        class="slds-text-body_small slds-text-color_weak"
-                                    >
+                                    <p class="slds-text-body_small slds-text-color_weak">
                                         Updated:
                                         <lightning-formatted-date-time
                                             value={calculatedAt}
@@ -158,14 +85,8 @@
                                     </p>
                                 </template>
                             </section>
-                            <p>
-                                "Cold" account alert: no activity or email in
-                                the last X days
-                            </p>
-                            <p>
-                                360° timeline: opportunities, cases, emails,
-                                meetings and contracts on a single timeline
-                            </p>
+                            <p>"Cold" account alert: no activity or email in the last X days</p>
+                            <p>360° timeline: opportunities, cases, emails, meetings and contracts on a single timeline</p>
                         </div>
                         <p slot="footer">Card Footer</p>
                     </lightning-card>
@@ -173,24 +94,11 @@
             </lightning-layout-item>
             <lightning-layout-item padding="around-small">
                 <div class="header-column">
-                    <lightning-card
-                        variant="Narrow"
-                        title="Sales"
-                        icon-name="standard:account"
-                    >
+                    <lightning-card  variant="Narrow"  title="Sales" icon-name="standard:account">
                         <div>
-                            <p>
-                                Account pipeline: total value, stages, deals
-                                closing soon, overdue deals
-                            </p>
-                            <p>
-                                Cross-sell/up-sell suggestions based on products
-                                bought by similar accounts
-                            </p>
-                            <p>
-                                Contact map: who the decision makers are, who
-                                the champions are, who has never been contacted
-                            </p>
+                            <p>Account pipeline: total value, stages, deals closing soon, overdue deals</p>
+                            <p>Cross-sell/up-sell suggestions based on products bought by similar accounts</p>
+                            <p>Contact map: who the decision makers are, who the champions are, who has never been contacted</p>
                             <p>Contract renewal dates and revenue at risk</p>
                         </div>
                         <p slot="footer">Card Footer</p>
@@ -199,11 +107,7 @@
             </lightning-layout-item>
             <lightning-layout-item padding="around-small">
                 <div class="header-column">
-                    <lightning-card
-                        variant="Narrow"
-                        title="Customer Service"
-                        icon-name="standard:account"
-                    >
+                    <lightning-card  variant="Narrow"  title="Customer Service" icon-name="standard:account">
                         <div>
                             <p>Cases by priority, SLA breaches, average CSAT</p>
                             <p>Churn alert when cases spike</p>
@@ -214,24 +118,11 @@
             </lightning-layout-item>
             <lightning-layout-item padding="around-small">
                 <div class="header-column">
-                    <lightning-card
-                        variant="Narrow"
-                        title="Utilities"
-                        icon-name="standard:account"
-                    >
+                    <lightning-card  variant="Narrow"  title="Utilities" icon-name="standard:account">
                         <div>
-                            <p>
-                                Quick actions: create a task, send an email or
-                                schedule a meeting right from an insight
-                            </p>
-                            <p>
-                                Get notified (Slack or Salesforce bell) when
-                                there is a new insight on accounts you follow
-                            </p>
-                            <p>
-                                Compare with accounts in the same industry or of
-                                the same size
-                            </p>
+                            <p>Quick actions: create a task, send an email or schedule a meeting right from an insight</p>
+                            <p>Get notified (Slack or Salesforce bell) when there is a new insight on accounts you follow</p>
+                            <p>Compare with accounts in the same industry or of the same size</p>
                         </div>
                         <p slot="footer">Card Footer</p>
                     </lightning-card>
