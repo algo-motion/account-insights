@@ -16,6 +16,7 @@ public with sharing class AccountInsightsSelector {
                 CloseDate >= LAST_N_YEARS:1
                 AND IsWon = TRUE
                 AND AccountId = :accountId
+            WITH USER_MODE
         ];
         return (Decimal) ar.get('total');
     }
@@ -29,25 +30,39 @@ public with sharing class AccountInsightsSelector {
      */
     public static Date getLastActivityDate(Id accountId) {
         Datetime now = Datetime.now();
-        AggregateResult taskResult = [
-            SELECT MAX(ActivityDate) lastDate
+        List<Task> tasks = [
+            SELECT ActivityDate
             FROM Task
-            WHERE AccountId = :accountId AND IsClosed = TRUE
+            WHERE
+                AccountId = :accountId
+                AND IsClosed = TRUE
+                AND ActivityDate <= TODAY
+            WITH USER_MODE
+            ORDER BY ActivityDate DESC NULLS LAST
+            LIMIT 1
         ];
-        AggregateResult eventResult = [
-            SELECT MAX(ActivityDateTime) lastDate
+        List<Event> events = [
+            SELECT ActivityDateTime
             FROM Event
             WHERE AccountId = :accountId AND ActivityDateTime <= :now
+            WITH USER_MODE
+            ORDER BY ActivityDateTime DESC NULLS LAST
+            LIMIT 1
         ];
-        AggregateResult emailResult = [
-            SELECT MAX(MessageDate) lastDate
+        List<EmailMessage> emails = [
+            SELECT MessageDate
             FROM EmailMessage
             WHERE RelatedToId = :accountId
+            WITH USER_MODE
+            ORDER BY MessageDate DESC NULLS LAST
+            LIMIT 1
         ];
 
-        Date latest = (Date) taskResult.get('lastDate');
-        Datetime eventDate = (Datetime) eventResult.get('lastDate');
-        Datetime emailDate = (Datetime) emailResult.get('lastDate');
+        Date latest = tasks.isEmpty() ? null : tasks[0].ActivityDate;
+        Datetime eventDate = events.isEmpty()
+            ? null
+            : events[0].ActivityDateTime;
+        Datetime emailDate = emails.isEmpty() ? null : emails[0].MessageDate;
         if (
             eventDate != null && (latest == null || eventDate.date() > latest)
         ) {
