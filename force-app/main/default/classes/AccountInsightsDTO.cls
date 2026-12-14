@@ -45,6 +45,16 @@ public with sharing class AccountInsightsDTO {
     }
 
     /**
+     * @description Adds the weighted score of every factor to the overall score
+     * (sum of weight / 100 × factor score). Call once after all factors are added.
+     */
+    public void calcScore() {
+        for (Factor f : this.factors) {
+            this.score += f.weight / 100 * f.score;
+        }
+    }
+
+    /**
      * @description A single factor contributing to the health score.
      */
     public class Factor {

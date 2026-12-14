@@ -7,10 +7,9 @@ public with sharing class AccountInsightsService {
      */
     private static final Decimal REVENUE_TARGET = 100000;
     /**
-     * @description Default constructor.
+     * @description Points deducted from the Open Cases score for each open Case.
      */
-    public AccountInsightsService() {
-    }
+    private static final Decimal OPEN_CASE_PENALTY = 10;
 
     /**
      * @description Calculates the health score of the given Account.
@@ -19,7 +18,6 @@ public with sharing class AccountInsightsService {
      */
     public static AccountInsightsDTO getHealthScore(Id accountId) {
         AccountInsightsDTO dto = new AccountInsightsDTO();
-        dto.score = 80;
         // Revenue
         Decimal revenue12m = AccountInsightsSelector.getAmountPerYear(
             accountId
@@ -38,6 +36,8 @@ public with sharing class AccountInsightsService {
         addFactor(dto, new Map<String, Decimal>(), 'lastActivity');
         // Win Rate
         addFactor(dto, new Map<String, Decimal>(), 'winRate');
+        // Recalculate score
+        dto.calcScore();
         return dto;
     }
 
@@ -76,11 +76,17 @@ public with sharing class AccountInsightsService {
                 for (Decimal val : values.values()) {
                     openCaseNum += val;
                 }
-                highCaseNum = values.get('High');
+                Decimal score = Math.max(
+                    0,
+                    100 - OPEN_CASE_PENALTY * openCaseNum
+                );
+                highCaseNum = values.containsKey('High')
+                    ? values.get('High')
+                    : 0;
                 dto.addFactor(
                     key, // key
                     'Open Cases', // label
-                    100, // score
+                    score, // score
                     30, // weight
                     openCaseNum +
                         ' case (' +
@@ -93,7 +99,7 @@ public with sharing class AccountInsightsService {
                     key, // key
                     'Last Activity', // label
                     100, // score
-                    30, // weight
+                    20, // weight
                     '12 days ago' // displayValue
                 );
             }
