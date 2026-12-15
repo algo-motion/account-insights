@@ -3,12 +3,6 @@
  */
 public with sharing class AccountInsightsController {
     /**
-     * @description Default constructor.
-     */
-    public AccountInsightsController() {
-    }
-
-    /**
      * @description Returns the health score of the given Account.
      * @param accountId Id of the Account to evaluate.
      * @return AccountInsightsDTO containing the score and its contributing factors.
