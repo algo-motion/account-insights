@@ -1,0 +1,4 @@
+/* Keeps the card from jumping in height while loading / on error / when empty */
+.health-score__placeholder {
+    min-height: 8rem;
+}
