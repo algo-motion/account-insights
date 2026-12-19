@@ -1,64 +1,128 @@
-# [PROJECT_NAME] Constitution
-
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Account Insights Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
+### I. Layered Apex Architecture
 
-<!-- Example: I. Library-First -->
+Apex code MUST follow a Controller → Service → Selector layering, with a DTO as the UI contract.
 
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+- Controllers (`*Controller`) MUST only expose `@AuraEnabled` entry points, delegate to a Service
+  and translate exceptions into `AuraHandledException`. They MUST NOT contain business logic or
+  SOQL.
+- Services (`*Service`) MUST hold all business logic and calculations. They MUST NOT contain
+  inline SOQL; all reads go through a Selector.
+- Selectors (`*Selector`) MUST be the only place where SOQL is written. Each method answers one
+  question and returns a non-null value (`0`, an empty collection, or a pre-filled map).
+- Data returned to LWC MUST be shaped by a DTO with `@AuraEnabled` properties; LWC MUST NOT depend
+  on raw SObject shapes for computed results.
 
-### [PRINCIPLE_2_NAME]
+Rationale: a single place per concern keeps queries reviewable for security and governor limits,
+and lets scoring logic change without touching the UI contract.
 
-<!-- Example: II. CLI Interface -->
+### II. Secure by Default
 
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- Every Apex class MUST be declared `with sharing` unless a documented exception is approved in
+  review.
+- Every SOQL query MUST use `WITH USER_MODE` so that object and field-level security is enforced
+  (required by PMD `ApexCRUDViolation`).
+- Errors surfaced to the UI MUST go through `AuraHandledException`; stack traces and internal
+  details MUST NOT be exposed to users.
+- Secrets, org credentials and local org config (`.sf/`, `.sfdx/`) MUST NOT be committed.
 
-### [PRINCIPLE_3_NAME]
+Rationale: the component runs on record pages for many users; data visibility must match each
+user's permissions without extra code.
 
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
+### III. Transparent, Deterministic Scoring
 
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+The Account Health Score MUST be explainable from what the UI shows.
 
-### [PRINCIPLE_4_NAME]
+- Every factor MUST produce a score in the range 0–100, a weight, a human-readable `label` and a
+  `displayValue` that shows the raw input behind the score.
+- Factor weights MUST be percentages that sum to exactly 100; the overall score is
+  `Σ (weight / 100 × score)`.
+- Scoring thresholds and penalties MUST be named `private static final` constants with ApexDoc;
+  magic numbers in formulas are not allowed.
+- "Last 12 months" MUST be expressed as `LAST_N_DAYS:365` (not `LAST_N_YEARS:1`).
+- Missing data MUST map to an explicit, documented score (for example, no closed opportunities
+  → neutral 50, no activity → 0) and a `displayValue` that says so; it MUST NOT throw or return
+  null.
+- Unknown factor keys MUST fail loudly (`IllegalArgumentException`), never be silently ignored.
+- Status bands in the UI (Healthy ≥ 70, Needs Attention ≥ 40, At Risk < 40) MUST be defined as
+  named constants in one place.
 
-<!-- Example: IV. Integration Testing -->
+Rationale: users act on the score; a number they cannot trace to its inputs erodes trust.
 
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Verified Before Merge
 
-### [PRINCIPLE_5_NAME]
+- New or changed Apex MUST ship with Apex test classes that cover the success path, empty-data
+  path and error path, with at least 75% org-wide coverage and assertions on scores, not only on
+  execution.
+- New or changed LWC behaviour MUST have Jest tests for each UI state (loading, error, empty,
+  data); placeholder tests (`expect(1).toBe(1)`) MUST be replaced when the component is touched.
+- Apex MUST pass a dry-run deploy (`sf project deploy start --dry-run`) before commit, because the
+  pre-commit Prettier step fails on Apex syntax errors.
+- Apex MUST pass Code Analyzer with the PMD Security, Performance and ErrorProne rule sets with no
+  new violations.
 
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
+Rationale: the org is the only runtime; catching errors locally is far cheaper than in a deployed
+org.
 
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Documented Simplicity
 
-## [SECTION_2_NAME]
+- Every Apex class and member (public or private) MUST carry ApexDoc (`@description`, plus
+  `@param` / `@return` where applicable).
+- All code, comments and UI text MUST be written in English.
+- Build only what the current feature needs (YAGNI). Planned features in the LWC are kept as plain
+  `<p>` placeholders; a feature replaces only its own placeholder.
+- Empty blocks (empty constructors, empty `when else`) MUST NOT be added (PMD
+  `EmptyStatementBlock`).
+- Added complexity (new layers, frameworks, triggers, async jobs) MUST be justified in the
+  feature plan.
 
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Rationale: this is a learning lab project; readable, minimal code is the product as much as the
+feature is.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+## Platform & Technology Constraints
 
-## [SECTION_3_NAME]
+- Platform: Salesforce DX project, source format, `sourceApiVersion` 68.0, no namespace, single
+  package directory `force-app/main/default/`.
+- Backend: Apex only. UI: Lightning Web Components with SLDS and base `lightning-*` components;
+  no third-party UI libraries without an amendment.
+- Data access respects governor limits: aggregate queries (`SUM`, `COUNT`, `GROUP BY`) are
+  preferred over loading records; no SOQL or DML inside loops.
+- LWC reads data through `@wire` with `cacheable=true` Apex where possible; UI getters use
+  optional chaining (`this.health?.`) because the wire value is undefined in Jest.
+- Formatting is owned by Prettier (with `prettier-plugin-apex` and `@prettier/plugin-xml`); LWC
+  HTML is excluded and kept unwrapped. LWC JavaScript is linted with ESLint (`eslint.config.js`).
+- Demo data is created and removed only through `scripts/apex/seed-demo-data.apex` and
+  `scripts/apex/cleanup-demo-data.apex`.
 
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Development Workflow & Quality Gates
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- Work happens on a feature branch (`feat/…`, `fix/…`, `chore/…`); pull requests target `master`.
+  Direct commits to `master` are not allowed.
+- Commit messages use a type prefix (`feat:`, `fix:`, `chore:`, `docs:`, `add:`) and describe one
+  logical change.
+- The pre-commit hook (husky + lint-staged) MUST pass: Prettier, ESLint on LWC JavaScript, and
+  related Jest tests. Hooks MUST NOT be skipped (`--no-verify`).
+- Before opening a PR the author MUST have: a passing dry-run deploy, passing Jest tests, no new
+  Code Analyzer violations, and, for scoring changes, a manual check via anonymous Apex or the
+  record page with seeded demo data.
+- Spec Kit features (`/speckit-specify` → `/speckit-plan` → `/speckit-tasks` →
+  `/speckit-implement`) MUST pass the Constitution Check in the plan before implementation.
 
 ## Governance
 
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+- This constitution supersedes other practices in this repository. Where `CLAUDE.md` or other
+  guidance conflicts with it, the constitution wins until it is amended.
+- Amendments are made through a pull request that edits this file, states the reason, bumps the
+  version and updates the Last Amended date. Changes that affect existing code include a migration
+  note or follow-up tasks.
+- Versioning follows semantic versioning: MAJOR for removing or redefining a principle, MINOR for
+  a new principle or section or materially expanded guidance, PATCH for clarifications and
+  wording.
+- Every PR review and every Spec Kit plan MUST check compliance with the Core Principles. Any
+  deviation MUST be recorded with its justification in the plan's Complexity Tracking section.
+- Runtime development guidance (commands, architecture notes) lives in `CLAUDE.md`.
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
-
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
