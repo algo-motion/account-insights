@@ -1,6 +1,5 @@
-// Use .soql files to store SOQL queries.
-// You can execute queries in VS Code by selecting the
-//     query text and running the command:
+// .soql ファイルには SOQL クエリを保存する。
+// VS Code でクエリのテキストを選択して次のコマンドを実行すると、クエリを実行できる:
 //     SFDX: Execute SOQL Query with Currently Selected Text
 
 SELECT Id, Name FROM Account

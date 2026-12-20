@@ -1,10 +1,10 @@
-# List files or directories below to ignore them when running force:source:push, force:source:pull, and force:source:status
-# More information: https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_exclude_source.htm
+# force:source:push、force:source:pull、force:source:status の実行時に無視するファイルやディレクトリを以下に記載する
+# 詳細: https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_exclude_source.htm
 #
 
 package.xml
 
-# LWC configuration files
+# LWC の設定ファイル
 **/jsconfig.json
 **/.eslintrc.json
 

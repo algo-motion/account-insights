@@ -1,31 +1,31 @@
 # ======================================================================
-# CODE ANALYZER CONFIGURATION
-# To learn more about this configuration, visit:
+# CODE ANALYZER の設定
+# この設定の詳細は次を参照:
 #   https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/config-custom.html
 # ======================================================================
 
-# The absolute folder path to which all other path values in this configuration may be relative to.
-# If unspecified, or if specified as null, then the value is automatically chosen to be the parent folder of your Code Analyzer
-# configuration file if it exists, or the current working directory otherwise.
-config_root: null # Last calculated by the config command as: "C:\\Users\\lethi\\dev\\learning\\salesforce\\sf-lab\\account-insights"
+# この設定内の他のパスの基準となる絶対フォルダパス。
+# 未指定または null の場合は、Code Analyzer の設定ファイルが存在すればその親フォルダ、
+# 存在しなければカレントディレクトリが自動的に選ばれる。
+config_root: null # config コマンドが最後に算出した値: "C:\\Users\\lethi\\dev\\learning\\salesforce\\sf-lab\\account-insights"
 
-# Folder where to store log files. May be an absolute path or a path relative to config_root.
-# If unspecified, or if specified as null, then the value is automatically chosen to be your machine's default temporary directory.
-log_folder: null # Last calculated by the config command as: "C:\\Users\\lethi\\AppData\\Local\\Temp"
+# ログファイルを保存するフォルダ。絶対パス、または config_root からの相対パスで指定する。
+# 未指定または null の場合は、マシンのデフォルトの一時ディレクトリが自動的に選ばれる。
+log_folder: null # config コマンドが最後に算出した値: "C:\\Users\\lethi\\AppData\\Local\\Temp"
 
-# Level at which to log messages to log files.
-# Possible values are:
-#   1 or 'Error' - Includes only error messages in the log.
-#   2 or 'Warn' - Includes warning and error messages in the log.
-#   3 or 'Info' - Includes informative, warning, and error messages in the log.
-#   4 or 'Debug' - Includes debug, informative, warning, and error messages in the log.
-#   5 or 'Fine' - Includes fine detail, debug, informative, warning, and error messages in the log.
-# If unspecified, or if specified as null, then the 'Debug' log level will be used.
+# ログファイルに出力するメッセージのレベル。
+# 指定可能な値:
+#   1 または 'Error' - エラーメッセージのみを出力する。
+#   2 または 'Warn'  - 警告とエラーメッセージを出力する。
+#   3 または 'Info'  - 情報、警告、エラーメッセージを出力する。
+#   4 または 'Debug' - デバッグ、情報、警告、エラーメッセージを出力する。
+#   5 または 'Fine'  - 詳細、デバッグ、情報、警告、エラーメッセージを出力する。
+# 未指定または null の場合は 'Debug' レベルが使われる。
 log_level: 4
 
-# Configuration for ignoring files during analysis.
-#   files: An array of glob patterns specifying files to exclude from scanning.
-# ---- [Example usage]: ---------------------
+# 解析時にファイルを除外するための設定。
+#   files: スキャン対象から除外するファイルの glob パターンの配列。
+# ---- [使用例]: ---------------------
 # ignores:
 #   files:
 #     - "**/node_modules/**"
@@ -34,10 +34,10 @@ log_level: 4
 ignores:
     files: []
 
-# Configuration for inline and bulk suppressions.
-#   disable_suppressions: Boolean to disable processing of suppression markers.
-#   {file_path}: Array of bulk suppression rules for specific files or folders.
-# ---- [Example usage]: ---------------------
+# インライン抑制と一括抑制の設定。
+#   disable_suppressions: 抑制マーカーの処理を無効にするかどうか（Boolean）。
+#   {file_path}: 特定のファイルやフォルダに対する一括抑制ルールの配列。
+# ---- [使用例]: ---------------------
 # suppressions:
 #   disable_suppressions: false
 #   "src/legacy.js":
@@ -47,15 +47,15 @@ ignores:
 suppressions:
     disable_suppressions: false
 
-# Rule override settings of the format rules.{engine_name}.{rule_name}.{property_name} = {override_value} where:
-#   {engine_name} is the name of the engine containing the rule that you want to override.
-#   {rule_name} is the name of the rule that you want to override.
-#   {property_name} can either be:
-#     'severity' - [Optional] The severity level value that you want to use to override the default severity level for the rule
-#                  Possible values: 1 or 'Critical', 2 or 'High', 3 or 'Moderate', 4 or 'Low', 5 or 'Info'
-#     'tags'     - [Optional] The string array of tag values that you want to use to override the default tags for the rule
-#     'disabled' - [Optional] Boolean value to disable the rule for all files. When set to true, the rule will not run during analysis
-# ---- [Example usage]: ---------------------
+# ルールの上書き設定。形式は rules.{engine_name}.{rule_name}.{property_name} = {override_value}:
+#   {engine_name} は上書きしたいルールを含むエンジンの名前。
+#   {rule_name} は上書きしたいルールの名前。
+#   {property_name} は次のいずれか:
+#     'severity' - [任意] ルールのデフォルトの重大度を上書きする値
+#                  指定可能な値: 1 または 'Critical'、2 または 'High'、3 または 'Moderate'、4 または 'Low'、5 または 'Info'
+#     'tags'     - [任意] ルールのデフォルトのタグを上書きする文字列配列
+#     'disabled' - [任意] すべてのファイルでルールを無効にする Boolean 値。true の場合、解析時にこのルールは実行されない
+# ---- [使用例]: ---------------------
 # rules:
 #   eslint:
 #     sort-vars:
@@ -67,173 +67,173 @@ suppressions:
 # -------------------------------------------
 rules:
     # ======================================================================
-    # RETIRE-JS ENGINE RULE OVERRIDES
+    # RETIRE-JS エンジンのルール上書き
     # ======================================================================
-    retire-js: {} # Remove this empty object {} when you are ready to specify your first rule override
+    retire-js: {} # 最初のルール上書きを指定する準備ができたら、この空オブジェクト {} を削除する
 
     # ======================================================================
-    # REGEX ENGINE RULE OVERRIDES
+    # REGEX エンジンのルール上書き
     # ======================================================================
-    regex: {} # Remove this empty object {} when you are ready to specify your first rule override
+    regex: {} # 最初のルール上書きを指定する準備ができたら、この空オブジェクト {} を削除する
 
     # ======================================================================
-    # ESLINT ENGINE RULE OVERRIDES
+    # ESLINT エンジンのルール上書き
     # ======================================================================
-    eslint: {} # Remove this empty object {} when you are ready to specify your first rule override
+    eslint: {} # 最初のルール上書きを指定する準備ができたら、この空オブジェクト {} を削除する
 
     # ======================================================================
-    # PMD ENGINE RULE OVERRIDES
+    # PMD エンジンのルール上書き
     # ======================================================================
-    pmd: {} # Remove this empty object {} when you are ready to specify your first rule override
+    pmd: {} # 最初のルール上書きを指定する準備ができたら、この空オブジェクト {} を削除する
 
     # ======================================================================
-    # CPD ENGINE RULE OVERRIDES
+    # CPD エンジンのルール上書き
     # ======================================================================
-    cpd: {} # Remove this empty object {} when you are ready to specify your first rule override
+    cpd: {} # 最初のルール上書きを指定する準備ができたら、この空オブジェクト {} を削除する
 
     # ======================================================================
-    # SFGE ENGINE RULE OVERRIDES
+    # SFGE エンジンのルール上書き
     # ======================================================================
-    sfge: {} # Remove this empty object {} when you are ready to specify your first rule override
+    sfge: {} # 最初のルール上書きを指定する準備ができたら、この空オブジェクト {} を削除する
 
-# Engine specific custom configuration settings of the format engines.{engine_name}.{property_name} = {value} where:
-#   {engine_name} is the name of the engine containing the setting that you want to override.
-#   {property_name} is the name of a property that you would like to override.
-# Each engine may have its own set of properties available to help customize that particular engine's behavior.
+# エンジン固有のカスタム設定。形式は engines.{engine_name}.{property_name} = {value}:
+#   {engine_name} は設定を上書きしたいエンジンの名前。
+#   {property_name} は上書きしたいプロパティの名前。
+# エンジンごとに、その動作をカスタマイズするための独自のプロパティがある。
 engines:
     # ======================================================================
-    # FLOW SCANNER ENGINE CONFIGURATION
-    # To learn more about this configuration, visit:
+    # FLOW SCANNER エンジンの設定
+    # この設定の詳細は次を参照:
     #   https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/engine-flow.html#flow-scanner-configuration-reference
     # ======================================================================
     flow:
-        # Whether to turn off the 'flow' engine so that it is not included when running Code Analyzer commands.
+        # 'flow' エンジンを無効にして、Code Analyzer のコマンド実行時に含めないかどうか。
         disable_engine: true
 
-        # Indicates the specific Python command to use for the 'Flow Scanner' engine.
-        # May be provided as the name of a command that exists on the path, or an absolute file path location.
-        # If unspecified, or specified as null, then an attempt will be made to automatically discover a Python command from your environment.
+        # 'Flow Scanner' エンジンで使用する Python コマンド。
+        # PATH 上に存在するコマンド名、または絶対ファイルパスで指定する。
+        # 未指定または null の場合は、環境から Python コマンドの自動検出を試みる。
         python_command: null
 
     # ======================================================================
-    # RETIRE-JS ENGINE CONFIGURATION
-    # To learn more about this configuration, visit:
+    # RETIRE-JS エンジンの設定
+    # この設定の詳細は次を参照:
     #   https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/engine-retire-js.html#retirejs-configuration-reference
     # ======================================================================
     retire-js:
-        # Whether to turn off the 'retire-js' engine so that it is not included when running Code Analyzer commands.
+        # 'retire-js' エンジンを無効にして、Code Analyzer のコマンド実行時に含めないかどうか。
         disable_engine: false
 
     # ======================================================================
-    # REGEX ENGINE CONFIGURATION
-    # To learn more about this configuration, visit:
+    # REGEX エンジンの設定
+    # この設定の詳細は次を参照:
     #   https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/engine-regex.html#regex-configuration-reference
     # ======================================================================
     regex:
-        # Whether to turn off the 'regex' engine so that it is not included when running Code Analyzer commands.
+        # 'regex' エンジンを無効にして、Code Analyzer のコマンド実行時に含めないかどうか。
         disable_engine: false
 
-        # Custom rules to be added to the 'regex' engine of the format custom_rules.{rule_name}.{rule_property_name} = {value} where:
-        #   {rule_name} is the name you would like to give to your custom rule
-        #   {rule_property_name} is the name of one of the rule properties. You may specify the following rule properties:
-        #     'regex'             - The regular expression that triggers a violation when matched against the contents of a file.
-        #     'regex_ignore' - [Optional] The negative pattern - matches that also match this pattern will be excluded.
-        #                           This allows you to exclude false positives by specifying patterns that should NOT be flagged.
-        #                           Example: To match email headers with user input but exclude 'validatedMessageId':
+        # 'regex' エンジンに追加するカスタムルール。形式は custom_rules.{rule_name}.{rule_property_name} = {value}:
+        #   {rule_name} はカスタムルールに付けたい名前
+        #   {rule_property_name} はルールプロパティの名前。次のプロパティを指定できる:
+        #     'regex'             - ファイルの内容に一致したときに違反となる正規表現。
+        #     'regex_ignore'      - [任意] 除外パターン。このパターンにも一致したものは除外される。
+        #                           誤検知を除外するために、フラグを立てるべきでないパターンを指定できる。
+        #                           例: ユーザー入力を含むメールヘッダーに一致させつつ 'validatedMessageId' を除外する:
         #                           regex: /(To|From):\s*\$\([^)]+\)/gi
         #                           regex_ignore: /\$\(\s*validatedMessageId\s*\)/gi
-        #     'file_extensions'   - The extensions of the files that you would like to test the regular expression against.
-        #     'description'       - A description of the rule's purpose
-        #     'violation_message' - [Optional] The message emitted when a rule violation occurs.
-        #                           This message is intended to help the user understand the violation.
-        #                           Default: 'A match of the regular expression {regex} was found for rule {rule_name}: {description}'
-        #     'severity'          - [Optional] The severity level to apply to this rule by default.
-        #                           Possible values: 1 or 'Critical', 2 or 'High', 3 or 'Moderate', 4 or 'Low', 5 or 'Info'
-        #                           Default: 3
-        #     'tags'              - [Optional] The string array of tag values to apply to this rule by default.
-        #                           Default: ['Recommended']
-        # ---- [Example usage]: ---------------------
+        #     'file_extensions'   - 正規表現を適用したいファイルの拡張子。
+        #     'description'       - ルールの目的の説明
+        #     'violation_message' - [任意] ルール違反が発生したときに出力されるメッセージ。
+        #                           ユーザーが違反内容を理解しやすくするためのもの。
+        #                           デフォルト: 'A match of the regular expression {regex} was found for rule {rule_name}: {description}'
+        #     'severity'          - [任意] このルールにデフォルトで適用する重大度。
+        #                           指定可能な値: 1 または 'Critical'、2 または 'High'、3 または 'Moderate'、4 または 'Low'、5 または 'Info'
+        #                           デフォルト: 3
+        #     'tags'              - [任意] このルールにデフォルトで適用するタグの文字列配列。
+        #                           デフォルト: ['Recommended']
+        # ---- [使用例]: ---------------------
         # engines:
         #   regex:
         #     custom_rules:
         #       "NoTodoComments":
         #         regex: /\/\/[ \t]*TODO/gi
         #         file_extensions: [".apex", ".cls", ".trigger"]
-        #         description: "Prevents TODO comments from being in apex code."
-        #         violation_message: "A comment with a TODO statement was found. Please remove TODO statements from your apex code."
+        #         description: "Apex コードに TODO コメントが含まれないようにする。"
+        #         violation_message: "TODO を含むコメントが見つかりました。Apex コードから TODO を削除してください。"
         #         severity: "Info"
         #         tags: ["TechDebt"]
         #       "DataWeaveEmailHeaderInjection":
         #         regex: /(To|From|Subject):\s*\$\([^)]+\)/gi
         #         regex_ignore: /\$\(\s*validatedMessageId\s*\)/gi
         #         file_extensions: [".dwl"]
-        #         description: "Detects user input in email headers, excluding validated IDs."
+        #         description: "検証済み ID を除き、メールヘッダー内のユーザー入力を検出する。"
         #         severity: "Critical"
         #         tags: ["Security"]
         # -------------------------------------------
         custom_rules: {}
 
     # ======================================================================
-    # ESLINT ENGINE CONFIGURATION
-    # To learn more about this configuration, visit:
+    # ESLINT エンジンの設定
+    # この設定の詳細は次を参照:
     #   https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/engine-eslint.html#eslint-configuration-reference
     # ======================================================================
     eslint:
-        # Whether to turn off the 'eslint' engine so that it is not included when running Code Analyzer commands.
+        # 'eslint' エンジンを無効にして、Code Analyzer のコマンド実行時に含めないかどうか。
         disable_engine: false
 
-        # Your project's main ESLint configuration file. May be an absolute path or a path relative to the config_root.
-        # If null and auto_discover_eslint_config is true, then Code Analyzer will attempt to discover/apply it automatically.
-        # We currently support both flat and legacy ESLint configuration files, but will be removing support for legacy eslintrc
-        # ESLint configuration files in the coming months.
-        # See https://eslint.org/docs/latest/use/configure/configuration-files to learn more.
+        # プロジェクトのメインの ESLint 設定ファイル。絶対パス、または config_root からの相対パスで指定する。
+        # null かつ auto_discover_eslint_config が true の場合、Code Analyzer が自動的に検出して適用を試みる。
+        # 現在はフラット形式とレガシー形式の両方の ESLint 設定ファイルをサポートしているが、
+        # レガシーの eslintrc 形式のサポートは今後数か月で削除される予定。
+        # 詳細は https://eslint.org/docs/latest/use/configure/configuration-files を参照。
         eslint_config_file: "eslint.config.js"
 
-        # Your project's legacy ".eslintignore" file. May be an absolute path or a path relative to the config_root.
-        # If null and auto_discover_eslint_config is true, then Code Analyzer will attempt to discover/apply it automatically.
-        # Legacy ".eslintignore" files are currently only supported with ESLint v8 when used alongside of legacy ESLint configuration
-        # files. We will be removing support for ESLint v8 and this field in the coming months. Therefore, we recommend that you instead
-        # supply the files that you wish to ignore within a flat ESLint configuration file, specified by the eslint_config_file field.
-        # See https://eslint.org/docs/latest/use/configure/ignore to learn more.
+        # プロジェクトのレガシーの ".eslintignore" ファイル。絶対パス、または config_root からの相対パスで指定する。
+        # null かつ auto_discover_eslint_config が true の場合、Code Analyzer が自動的に検出して適用を試みる。
+        # レガシーの ".eslintignore" ファイルは現在、ESLint v8 とレガシー ESLint 設定ファイルを併用する場合のみサポートされる。
+        # ESLint v8 とこのフィールドのサポートは今後数か月で削除される予定のため、代わりに
+        # eslint_config_file で指定するフラット形式の ESLint 設定ファイル内で除外するファイルを指定することを推奨する。
+        # 詳細は https://eslint.org/docs/latest/use/configure/ignore を参照。
         eslint_ignore_file: null
 
-        # Whether to have Code Analyzer automatically discover/apply any ESLint configuration and ignore files from your workspace.
+        # ワークスペース内の ESLint 設定ファイルと除外ファイルを Code Analyzer が自動的に検出・適用するかどうか。
         auto_discover_eslint_config: false
 
-        # Whether to turn off the default base configuration that supplies the standard ESLint rules for JavaScript files.
-        # The base configuration for JavaScript files adds the rules from the "eslint:all" configuration to Code Analyzer.
-        # See https://eslint.org/docs/latest/rules for the list of rules.
+        # JavaScript ファイル向けの標準 ESLint ルールを提供するデフォルトのベース設定を無効にするかどうか。
+        # JavaScript ファイル向けのベース設定は、"eslint:all" 設定のルールを Code Analyzer に追加する。
+        # ルールの一覧は https://eslint.org/docs/latest/rules を参照。
         disable_javascript_base_config: false
 
-        # Whether to turn off the default base configuration that supplies the LWC rules for JavaScript files.
-        # The base configuration for LWC adds the rules from the "@salesforce/eslint-config-lwc/recommended"
-        # and "plugin:@lwc/lwc-platform/recommended" configurations to Code Analyzer.
-        # See https://github.com/salesforce/eslint-config-lwc and https://www.npmjs.com/package/@lwc/eslint-plugin-lwc-platform.
+        # JavaScript ファイル向けの LWC ルールを提供するデフォルトのベース設定を無効にするかどうか。
+        # LWC 向けのベース設定は、"@salesforce/eslint-config-lwc/recommended" と
+        # "plugin:@lwc/lwc-platform/recommended" 設定のルールを Code Analyzer に追加する。
+        # https://github.com/salesforce/eslint-config-lwc と https://www.npmjs.com/package/@lwc/eslint-plugin-lwc-platform を参照。
         disable_lwc_base_config: false
 
-        # Whether to turn off the default base configuration that supplies the SLDS rules for Lightning Web Components and Aura Components.
-        # The base configuration for SLDS adds the rules from the "plugin:@salesforce-ux/eslint-plugin-slds/recommended" configuration to Code Analyzer.
-        # See https://www.npmjs.com/package/@salesforce-ux/eslint-plugin-slds
+        # Lightning Web Components と Aura Components 向けの SLDS ルールを提供するデフォルトのベース設定を無効にするかどうか。
+        # SLDS 向けのベース設定は、"plugin:@salesforce-ux/eslint-plugin-slds/recommended" 設定のルールを Code Analyzer に追加する。
+        # https://www.npmjs.com/package/@salesforce-ux/eslint-plugin-slds を参照。
         disable_slds_base_config: false
 
-        # Whether to turn off the default base configuration that supplies the standard rules for TypeScript files
-        # The base configuration for TypeScript files adds the rules from the "plugin:@typescript-eslint:all" configuration to Code Analyzer.
-        # See https://typescript-eslint.io/rules and https://eslint.org/docs/latest/rules for the lists of rules.
+        # TypeScript ファイル向けの標準ルールを提供するデフォルトのベース設定を無効にするかどうか。
+        # TypeScript ファイル向けのベース設定は、"plugin:@typescript-eslint:all" 設定のルールを Code Analyzer に追加する。
+        # ルールの一覧は https://typescript-eslint.io/rules と https://eslint.org/docs/latest/rules を参照。
         disable_typescript_base_config: false
 
-        # Whether to turn off the default base configuration that supplies the React/JSX rules for .jsx and .tsx files
-        # The base configuration for React adds the rules from the "eslint-plugin-react" configuration to Code Analyzer.
-        # See https://www.npmjs.com/package/eslint-plugin-react for the list of rules.
+        # .jsx と .tsx ファイル向けの React/JSX ルールを提供するデフォルトのベース設定を無効にするかどうか。
+        # React 向けのベース設定は、"eslint-plugin-react" 設定のルールを Code Analyzer に追加する。
+        # ルールの一覧は https://www.npmjs.com/package/eslint-plugin-react を参照。
         disable_react_base_config: false
 
-        # Extensions of the files in your workspace that will be used to discover rules.
-        # To associate file extensions to the standard ESLint JavaScript rules, LWC rules, or custom JavaScript-based
-        # rules, add them under the 'javascript' language. To associate file extensions to the standard TypeScript
-        # rules or custom TypeScript-based rules, add them under the 'typescript' language.
-        # To associate file extensions to standard LWC HTML rules, Component (CMP) rules, or custom HTML rules, add them
-        # under the 'html' language. To associate file extensions to CSS or SCSS rules, add them under the 'css' language.
-        # To allow for the discovery of custom rules that are associated with any other language,
-        # then add the associated file extensions under the 'other' language.
+        # ルールの検出に使用するワークスペース内のファイルの拡張子。
+        # 標準の ESLint JavaScript ルール、LWC ルール、JavaScript ベースのカスタムルールにファイル拡張子を関連付けるには、
+        # 'javascript' 言語の下に追加する。標準の TypeScript ルールや TypeScript ベースのカスタムルールに関連付けるには、
+        # 'typescript' 言語の下に追加する。
+        # 標準の LWC HTML ルール、Component (CMP) ルール、カスタム HTML ルールに関連付けるには、
+        # 'html' 言語の下に追加する。CSS や SCSS のルールに関連付けるには、'css' 言語の下に追加する。
+        # その他の言語に関連付けられたカスタムルールを検出できるようにするには、
+        # 関連するファイル拡張子を 'other' 言語の下に追加する。
         file_extensions:
             javascript:
                 - .js
@@ -253,23 +253,23 @@ engines:
             other: []
 
     # ======================================================================
-    # PMD ENGINE CONFIGURATION
-    # To learn more about this configuration, visit:
+    # PMD エンジンの設定
+    # この設定の詳細は次を参照:
     #   https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/engine-pmd.html#pmd-configuration-reference
     # ======================================================================
     pmd:
-        # Whether to turn off the 'pmd' engine so that it is not included when running Code Analyzer commands.
+        # 'pmd' エンジンを無効にして、Code Analyzer のコマンド実行時に含めないかどうか。
         disable_engine: false
 
-        # Indicates the specific 'java' command associated with the JRE or JDK to use for the 'pmd' engine.
-        # May be provided as the name of a command that exists on the path, or an absolute file path location.
-        # If unspecified, or specified as null, then an attempt will be made to automatically discover a 'java' command from your environment.
-        java_command: null # Last calculated by the config command as: "java"
+        # 'pmd' エンジンで使用する JRE または JDK の 'java' コマンド。
+        # PATH 上に存在するコマンド名、または絶対ファイルパスで指定する。
+        # 未指定または null の場合は、環境から 'java' コマンドの自動検出を試みる。
+        java_command: null # config コマンドが最後に算出した値: "java"
 
-        # Specifies the list of file extensions to associate to each rule language.
-        # The rule(s) associated with a given language will run against all the files in your workspace containing one of
-        # the specified file extensions. Each file extension can only be associated to one language. If a specific language
-        # is not specified, then a set of default file extensions for that language will be used.
+        # 各ルール言語に関連付けるファイル拡張子の一覧。
+        # ある言語に関連付けられたルールは、指定した拡張子のいずれかを持つワークスペース内のすべてのファイルに対して実行される。
+        # 各ファイル拡張子は 1 つの言語にしか関連付けられない。言語が指定されていない場合は、
+        # その言語のデフォルトのファイル拡張子が使われる。
         file_extensions:
             apex:
                 - .cls
@@ -293,39 +293,39 @@ engines:
             xml:
                 - .xml
 
-        # List of jar files and/or folders to add the Java classpath when running PMD.
-        # Each entry may be given as an absolute path or a relative path to 'config_root'.
-        # This field is primarily used to supply custom Java based rule definitions to PMD.
-        # See https://pmd.github.io/pmd/pmd_userdocs_extending_writing_java_rules.html
+        # PMD の実行時に Java クラスパスに追加する jar ファイルやフォルダの一覧。
+        # 各エントリは絶対パス、または 'config_root' からの相対パスで指定する。
+        # 主に、Java ベースのカスタムルール定義を PMD に提供するために使う。
+        # https://pmd.github.io/pmd/pmd_userdocs_extending_writing_java_rules.html を参照。
         java_classpath_entries: []
 
-        # List of xml ruleset files containing custom PMD rules to be made available for rule selection.
-        # Each ruleset must be an xml file that is either:
-        #   - on disk (provided as an absolute path or a relative path to 'config_root')
-        #   - or a relative resource found on the Java classpath (or, for a ruleset that references another ruleset file by a path relative to the folder you run Code Analyzer from, that referenced file).
-        # Not all custom rules can be fully defined within an xml ruleset file. For example, Java based rules may be defined in jar files.
-        # In these cases, you will need to also add your additional files to the Java classpath using the 'java_classpath_entries' field.
-        # See https://pmd.github.io/pmd/pmd_userdocs_making_rulesets.html to learn more about PMD rulesets.
+        # ルール選択で利用可能にするカスタム PMD ルールを含む XML ルールセットファイルの一覧。
+        # 各ルールセットは次のいずれかの XML ファイルである必要がある:
+        #   - ディスク上のファイル（絶対パス、または 'config_root' からの相対パスで指定）
+        #   - または Java クラスパス上の相対リソース（Code Analyzer を実行したフォルダからの相対パスで別のルールセットファイルを参照するルールセットの場合は、その参照先ファイル）。
+        # すべてのカスタムルールを XML ルールセットファイルだけで定義できるわけではない。たとえば Java ベースのルールは jar ファイルで定義されることがある。
+        # その場合は、'java_classpath_entries' フィールドを使って追加のファイルを Java クラスパスにも追加する必要がある。
+        # PMD ルールセットの詳細は https://pmd.github.io/pmd/pmd_userdocs_making_rulesets.html を参照。
         custom_rulesets: []
 
     # ======================================================================
-    # CPD ENGINE CONFIGURATION
-    # To learn more about this configuration, visit:
+    # CPD エンジンの設定
+    # この設定の詳細は次を参照:
     #   https://developer.salesforce.com/docs/platform/salesforce-code-analyzer/guide/engine-cpd.html#cpd-configuration-reference
     # ======================================================================
     cpd:
-        # Whether to turn off the 'cpd' engine so that it is not included when running Code Analyzer commands.
+        # 'cpd' エンジンを無効にして、Code Analyzer のコマンド実行時に含めないかどうか。
         disable_engine: false
 
-        # Indicates the specific 'java' command associated with the JRE or JDK to use for the 'cpd' engine.
-        # May be provided as the name of a command that exists on the path, or an absolute file path location.
-        # If unspecified, or specified as null, then an attempt will be made to automatically discover a 'java' command from your environment.
-        java_command: null # Last calculated by the config command as: "java"
+        # 'cpd' エンジンで使用する JRE または JDK の 'java' コマンド。
+        # PATH 上に存在するコマンド名、または絶対ファイルパスで指定する。
+        # 未指定または null の場合は、環境から 'java' コマンドの自動検出を試みる。
+        java_command: null # config コマンドが最後に算出した値: "java"
 
-        # Specifies the list of file extensions to associate to each rule language.
-        # The rule(s) associated with a given language will run against all the files in your workspace containing one of
-        # the specified file extensions. Each file extension can only be associated to one language. If a specific language
-        # is not specified, then a set of default file extensions for that language will be used.
+        # 各ルール言語に関連付けるファイル拡張子の一覧。
+        # ある言語に関連付けられたルールは、指定した拡張子のいずれかを持つワークスペース内のすべてのファイルに対して実行される。
+        # 各ファイル拡張子は 1 つの言語にしか関連付けられない。言語が指定されていない場合は、
+        # その言語のデフォルトのファイル拡張子が使われる。
         file_extensions:
             apex:
                 - .cls
@@ -349,12 +349,11 @@ engines:
             xml:
                 - .xml
 
-        # Specifies the minimum tokens threshold for each rule language.
-        # The minimum tokens threshold is the number of tokens required to be in a duplicate block of code in order to be
-        # reported as a violation. The concept of a token may be defined differently per language, but in general it is a
-        # distinct basic element of source code. For example, this could be language specific keywords, identifiers,
-        # operators, literals, and more. See https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html to learn more.
-        # If a value for a language is unspecified, then the default value of 100 will be used for that language.
+        # 各ルール言語の最小トークン数のしきい値。
+        # 最小トークン数のしきい値とは、重複したコードブロックが違反として報告されるために必要なトークン数のこと。
+        # トークンの定義は言語によって異なることがあるが、一般にはソースコードの個々の基本要素を指す。
+        # たとえば言語固有のキーワード、識別子、演算子、リテラルなど。詳細は https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html を参照。
+        # ある言語の値が指定されていない場合は、その言語にデフォルト値の 100 が使われる。
         minimum_tokens:
             apex: 100
             html: 100
@@ -363,46 +362,45 @@ engines:
             visualforce: 100
             xml: 100
 
-        # Indicates whether to ignore multiple copies of files of the same name and length.
+        # 同じ名前と長さを持つファイルの複数のコピーを無視するかどうか。
         skip_duplicate_files: false
 
     # ======================================================================
-    # SFGE ENGINE CONFIGURATION
-    # This engine is in Developer Preview and is subject to change.
-    # To learn more about this configuration, visit:
+    # SFGE エンジンの設定
+    # このエンジンは Developer Preview であり、変更される可能性がある。
+    # この設定の詳細は次を参照:
     #   [PLACEHOLDER LINK]
     # ======================================================================
     sfge:
-        # Whether to turn off the 'sfge' engine so that it is not included when running Code Analyzer commands.
+        # 'sfge' エンジンを無効にして、Code Analyzer のコマンド実行時に含めないかどうか。
         disable_engine: false
 
-        # Whether to prevent 'sfge' from throwing LimitReached violations for complex paths.
-        # By default, Salesforce Graph Engine attempts to detect complex paths that might cause OutOfMemory errors,
-        # and throws LimitReached violations for these paths to continue evaluating other paths safely. The allowed
-        # complexity is dynamically calculated based on the max Java heap size available, but in some cases you may
-        # desire to disable this check in addition to increasing java_max_heap_size.
+        # 複雑なパスに対して 'sfge' が LimitReached 違反を出さないようにするかどうか。
+        # デフォルトでは、Salesforce Graph Engine は OutOfMemory エラーを引き起こしうる複雑なパスを検出しようとし、
+        # それらのパスに LimitReached 違反を出すことで、他のパスの評価を安全に続行する。許容される
+        # 複雑さは利用可能な最大 Java ヒープサイズから動的に算出されるが、場合によっては
+        # java_max_heap_size を増やすとともにこのチェックを無効にしたいこともある。
         disable_limit_reached_violations: false
 
-        # Indicates the specific 'java' command associated with the JRE or JDK to use for the 'sfge' engine.
-        # May be provided as the name of a command that exists on the path, or an absolute file path location.
-        # If unspecified, or specified as null, then an attempt will be made to automatically discover a 'java' command from your environment.
-        java_command: null # Last calculated by the config command as: "java"
+        # 'sfge' エンジンで使用する JRE または JDK の 'java' コマンド。
+        # PATH 上に存在するコマンド名、または絶対ファイルパスで指定する。
+        # 未指定または null の場合は、環境から 'java' コマンドの自動検出を試みる。
+        java_command: null # config コマンドが最後に算出した値: "java"
 
-        # Specifies the maximum size (in bytes) of the Java heap. The specified value is appended to the '-Xmx' Java
-        # command option. The value must be a multiple of 1024, and greater than 2MB. Append the letters 'k', 'K', 'kb',
-        # or 'KB' to indicate kilobytes, 'm', 'M', 'mb', or 'MB' to indicate megabytes, and 'g', 'G', 'gb', or 'GB' to
-        # indicate gigabytes. If unspecified, or specified as null, then the JVM will dynamically choose a default value
-        # at runtime based on system configuration.
+        # Java ヒープの最大サイズ（バイト）。指定した値は Java コマンドの '-Xmx' オプションに付加される。
+        # 値は 1024 の倍数かつ 2MB より大きい必要がある。キロバイトは 'k'、'K'、'kb'、'KB'、
+        # メガバイトは 'm'、'M'、'mb'、'MB'、ギガバイトは 'g'、'G'、'gb'、'GB' を付けて指定する。
+        # 未指定または null の場合は、実行時に JVM がシステム構成に基づいてデフォルト値を動的に選ぶ。
         java_max_heap_size: null
 
-        # Specifies the number of Java threads available for parallel execution. Increasing the thread count allows for
-        # Salesforce Graph Engine to evaluate more paths at the same time.
+        # 並列実行に使用できる Java スレッドの数。スレッド数を増やすと、
+        # Salesforce Graph Engine が同時に評価できるパスが増える。
         java_thread_count: 8
 
-        # Specifies the maximum time (in milliseconds) a specific Java thread may execute before Salesforce Graph Engine
-        # issues a Timeout violation.
+        # 特定の Java スレッドが実行できる最大時間（ミリ秒）。これを超えると
+        # Salesforce Graph Engine が Timeout 違反を出す。
         java_thread_timeout: 30000
 
 # ======================================================================
-# END OF CODE ANALYZER CONFIGURATION
+# CODE ANALYZER の設定ここまで
 # ======================================================================

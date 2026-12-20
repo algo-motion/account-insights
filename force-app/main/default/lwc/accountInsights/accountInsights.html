@@ -1,14 +1,14 @@
 <template>
-    <p>Account Insights</p>
+    <p>アカウントインサイト</p>
     <div class="c-container">
         <lightning-layout>
             <lightning-layout-item padding="around-small">
                 <div class="header-column">
-                    <lightning-card  variant="Narrow"  title="Account Health Overview" icon-name="standard:account">
+                    <lightning-card  variant="Narrow"  title="取引先ヘルス概要" icon-name="standard:account">
                         <div>
                             <section class="health-score slds-p-horizontal_small slds-m-bottom_medium">
                                 <div class="slds-grid slds-grid_vertical-align-center slds-m-bottom_small">
-                                    <h3 class="slds-text-heading_small">Health Score</h3>
+                                    <h3 class="slds-text-heading_small">ヘルススコア</h3>
                                     <template lwc:if={hasData}>
                                         <lightning-helptext class="slds-m-left_xx-small" content={weightsHelpText}></lightning-helptext>
                                     </template>
@@ -16,21 +16,21 @@
 
                                 <template lwc:if={isLoading}>
                                     <div class="health-score__placeholder slds-is-relative">
-                                        <lightning-spinner size="small" alternative-text="Loading Health Score"></lightning-spinner>
+                                        <lightning-spinner size="small" alternative-text="ヘルススコアを読み込み中"></lightning-spinner>
                                     </div>
                                 </template>
 
                                 <template lwc:elseif={hasError}>
                                     <div class="health-score__placeholder slds-grid slds-grid_vertical slds-grid_vertical-align-center slds-grid_align-center">
                                         <p class="slds-text-color_error slds-m-bottom_x-small">{errorMessage}</p>
-                                        <lightning-button label="Retry" icon-name="utility:refresh" onclick={handleRetry}></lightning-button>
+                                        <lightning-button label="再試行" icon-name="utility:refresh" onclick={handleRetry}></lightning-button>
                                     </div>
                                 </template>
 
                                 <template lwc:elseif={isEmpty}>
                                     <div class="health-score__placeholder slds-grid slds-grid_vertical slds-grid_vertical-align-center slds-grid_align-center">
-                                        <lightning-icon icon-name="utility:info" size="small" alternative-text="Information"></lightning-icon>
-                                        <p class="slds-text-color_weak slds-m-top_x-small">Not enough data to calculate the Health Score.</p>
+                                        <lightning-icon icon-name="utility:info" size="small" alternative-text="情報"></lightning-icon>
+                                        <p class="slds-text-color_weak slds-m-top_x-small">ヘルススコアを算出するためのデータが不足しています。</p>
                                     </div>
                                 </template>
 
@@ -60,7 +60,7 @@
                                                                 icon-name="utility:warning"
                                                                 variant="warning"
                                                                 size="xx-small"
-                                                                alternative-text="Lowest factor"
+                                                                alternative-text="最も低いファクター"
                                                             ></lightning-icon>
                                                         </template>
                                                     </span>
@@ -73,7 +73,7 @@
                                     </ul>
 
                                     <p class="slds-text-body_small slds-text-color_weak">
-                                        Updated:
+                                        更新日時:
                                         <lightning-formatted-date-time
                                             value={calculatedAt}
                                             year="numeric"
@@ -85,46 +85,46 @@
                                     </p>
                                 </template>
                             </section>
-                            <p>"Cold" account alert: no activity or email in the last X days</p>
-                            <p>360° timeline: opportunities, cases, emails, meetings and contracts on a single timeline</p>
+                            <p>「休眠」取引先アラート: 過去 X 日間に活動やメールがない取引先</p>
+                            <p>360° タイムライン: 商談・ケース・メール・会議・契約を 1 つのタイムラインに表示</p>
                         </div>
-                        <p slot="footer">Card Footer</p>
+                        <p slot="footer">カードフッター</p>
                     </lightning-card>
                 </div>
             </lightning-layout-item>
             <lightning-layout-item padding="around-small">
                 <div class="header-column">
-                    <lightning-card  variant="Narrow"  title="Sales" icon-name="standard:account">
+                    <lightning-card  variant="Narrow"  title="営業" icon-name="standard:account">
                         <div>
-                            <p>Account pipeline: total value, stages, deals closing soon, overdue deals</p>
-                            <p>Cross-sell/up-sell suggestions based on products bought by similar accounts</p>
-                            <p>Contact map: who the decision makers are, who the champions are, who has never been contacted</p>
-                            <p>Contract renewal dates and revenue at risk</p>
+                            <p>取引先のパイプライン: 合計金額、フェーズ、間もなく完了予定の商談、期限切れの商談</p>
+                            <p>類似取引先が購入した商品に基づくクロスセル／アップセルの提案</p>
+                            <p>取引先責任者マップ: 意思決定者、推進者、まだ一度も連絡していない人</p>
+                            <p>契約更新日とリスクのある売上</p>
                         </div>
-                        <p slot="footer">Card Footer</p>
+                        <p slot="footer">カードフッター</p>
                     </lightning-card>
                 </div>
             </lightning-layout-item>
             <lightning-layout-item padding="around-small">
                 <div class="header-column">
-                    <lightning-card  variant="Narrow"  title="Customer Service" icon-name="standard:account">
+                    <lightning-card  variant="Narrow"  title="カスタマーサービス" icon-name="standard:account">
                         <div>
-                            <p>Cases by priority, SLA breaches, average CSAT</p>
-                            <p>Churn alert when cases spike</p>
+                            <p>優先度別ケース、SLA 違反、平均 CSAT</p>
+                            <p>ケースが急増したときの解約アラート</p>
                         </div>
-                        <p slot="footer">Card Footer</p>
+                        <p slot="footer">カードフッター</p>
                     </lightning-card>
                 </div>
             </lightning-layout-item>
             <lightning-layout-item padding="around-small">
                 <div class="header-column">
-                    <lightning-card  variant="Narrow"  title="Utilities" icon-name="standard:account">
+                    <lightning-card  variant="Narrow"  title="ユーティリティ" icon-name="standard:account">
                         <div>
-                            <p>Quick actions: create a task, send an email or schedule a meeting right from an insight</p>
-                            <p>Get notified (Slack or Salesforce bell) when there is a new insight on accounts you follow</p>
-                            <p>Compare with accounts in the same industry or of the same size</p>
+                            <p>クイックアクション: インサイトから直接 ToDo 作成、メール送信、会議の予定登録</p>
+                            <p>フォロー中の取引先に新しいインサイトがあったときに通知（Slack または Salesforce のベル）</p>
+                            <p>同じ業種・同じ規模の取引先との比較</p>
                         </div>
-                        <p slot="footer">Card Footer</p>
+                        <p slot="footer">カードフッター</p>
                     </lightning-card>
                 </div>
             </lightning-layout-item>

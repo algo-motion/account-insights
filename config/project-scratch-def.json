@@ -1,15 +1,15 @@
 {
-  "orgName": "Demo company",
-  "edition": "Developer",
-  "language": "en_US",
-  "country": "VN",
-  "features": ["EnableSetPasswordInApi"],
-  "settings": {
-    "lightningExperienceSettings": {
-      "enableS1DesktopEnabled": true
-    },
-    "mobileSettings": {
-      "enableS1EncryptedStoragePref2": false
+    "orgName": "Demo company",
+    "edition": "Developer",
+    "language": "ja",
+    "country": "VN",
+    "features": ["EnableSetPasswordInApi"],
+    "settings": {
+        "lightningExperienceSettings": {
+            "enableS1DesktopEnabled": true
+        },
+        "mobileSettings": {
+            "enableS1EncryptedStoragePref2": false
+        }
     }
-  }
 }

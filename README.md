@@ -1,53 +1,53 @@
-# Salesforce DX Project
+# Salesforce DX プロジェクト
 
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
+Salesforce DX は、ソース駆動開発、チームコラボレーション、継続的インテグレーションを Salesforce Platform にもたらす開発手法です。Web ブラウザで組織を直接操作する代わりに、ローカルの DX プロジェクトでメタデータをソースファイルとして扱い、バージョン管理で変更を追跡し、自動化されたプロセスでデプロイします。
 
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
+このプロジェクトテンプレートには、ソース管理、スクラッチ組織、Salesforce CLI を使って Salesforce アプリケーションを構築するために必要なツールと構成が含まれています。
 
-## Prerequisites
+## 前提条件
 
-Before you start, make sure you have:
+始める前に、次のものを用意してください。
 
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub. See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+- **Salesforce CLI** - [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli) からダウンロードします。詳細は [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) を参照してください。
+- **VS Code と Salesforce Extension Pack** - 詳細は [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) を参照してください。Agentforce Vibes 拡張機能も含まれます。
+- **開発用の組織** - 無料の Developer Edition 組織に[こちら](https://developer.salesforce.com/signup)からサインアップします。
+- **Dev Hub の有効化**（任意。スクラッチ組織の作成に必要）- 開発用組織の [設定] > [Dev Hub] で Dev Hub を有効にできます。[Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm) を参照してください。
 
-## Project Structure
+## プロジェクト構成
 
-Your DX project follows this structure:
+DX プロジェクトは次の構成になっています。
 
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
+- **`force-app/main/default/`** - メタデータのソースファイルを置くデフォルトのパッケージディレクトリです。`sfdx-project.json` ファイルで追加のパッケージディレクトリを設定できます。
+- **`config/`** - スクラッチ組織の定義とプロジェクトの設定
+- **`scripts/`** - よく使う作業を自動化するスクリプト
+- **`sfdx-project.json`** - パッケージディレクトリ、名前空間、API バージョンなど、プロジェクトレベルの設定を定義するプロジェクトマニフェスト
 
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
+[Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm) を参照してください。
 
-## Get Started
+## はじめに
 
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
+開発を始めるには、[Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) ガイドを参照してください。スクラッチ組織の作成から、簡単な Apex クラスや LWC の作成、Sandbox へのデプロイまで、最初のプロジェクトを順を追って説明しています。
 
-## Common Salesforce CLI Commands
+## よく使う Salesforce CLI コマンド
 
-Here are common CLI commands that you'll use the most:
+最もよく使う CLI コマンドは次のとおりです。
 
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
+- `sf org login web`: 組織を認証する
+- `sf org open`: ブラウザで組織を開く
+- `sf org create scratch`: スクラッチ組織を作成する
+- `sf project deploy start`: メタデータを組織にデプロイする
+- `sf project retrieve start`: 組織からメタデータを取得する
+- `sf template generate <artifact>`: Apex クラスやトリガー、LWC コンポーネント、Lightning アプリなどの新しいコンポーネントのひな形を作成する
+- `sf apex <command>`: Apex テストの実行、匿名 Apex ブロックの実行、ログの表示
+- `sf data <command>`: テストデータを操作する
+- `sf alias <command>`: 組織のエイリアスを管理する
+- `sf config <command>`: CLI の設定を行う
 
-## Use Agentforce Vibes to Build Lightning Apps
+## Agentforce Vibes で Lightning アプリを構築する
 
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
+アイデアを、Lightning Experience で CRM のワークフローを直接拡張するカスタム Lightning アプリに変えましょう。Agentforce Vibes との自然な会話を通じて、カスタムオブジェクトや項目、複雑なビジネスロジック、動的な UI コンポーネントを実装できます。[Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html) を参照してください。
 
-## Additional Resources
+## その他のリソース
 
 - [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
 - [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)

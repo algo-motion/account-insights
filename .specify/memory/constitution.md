@@ -1,128 +1,126 @@
-# Account Insights Constitution
+# Account Insights 憲章
 
-## Core Principles
+## 基本原則
 
-### I. Layered Apex Architecture
+### I. レイヤー化された Apex アーキテクチャ
 
-Apex code MUST follow a Controller → Service → Selector layering, with a DTO as the UI contract.
+Apex コードは Controller → Service → Selector のレイヤー構成に従わなければならない（MUST）。UI との契約には DTO を使う。
 
-- Controllers (`*Controller`) MUST only expose `@AuraEnabled` entry points, delegate to a Service
-  and translate exceptions into `AuraHandledException`. They MUST NOT contain business logic or
-  SOQL.
-- Services (`*Service`) MUST hold all business logic and calculations. They MUST NOT contain
-  inline SOQL; all reads go through a Selector.
-- Selectors (`*Selector`) MUST be the only place where SOQL is written. Each method answers one
-  question and returns a non-null value (`0`, an empty collection, or a pre-filled map).
-- Data returned to LWC MUST be shaped by a DTO with `@AuraEnabled` properties; LWC MUST NOT depend
-  on raw SObject shapes for computed results.
+- Controller（`*Controller`）は `@AuraEnabled` のエントリポイントの公開のみを行い、処理を Service に委譲し、
+  例外を `AuraHandledException` に変換しなければならない（MUST）。ビジネスロジックや SOQL を含めてはならない
+  （MUST NOT）。
+- Service（`*Service`）はすべてのビジネスロジックと計算を持たなければならない（MUST）。インラインの SOQL を
+  含めてはならない（MUST NOT）。データの読み取りはすべて Selector を経由する。
+- Selector（`*Selector`）は SOQL を書く唯一の場所でなければならない（MUST）。各メソッドは 1 つの問いに答え、
+  null ではない値（`0`、空のコレクション、または初期値入りのマップ）を返す。
+- LWC に返すデータは `@AuraEnabled` プロパティを持つ DTO で整形しなければならない（MUST）。LWC は算出結果について
+  SObject の生の構造に依存してはならない（MUST NOT）。
 
-Rationale: a single place per concern keeps queries reviewable for security and governor limits,
-and lets scoring logic change without touching the UI contract.
+理由: 関心事ごとに置き場所を 1 つにすることで、クエリをセキュリティとガバナ制限の観点でレビューしやすくなり、
+UI との契約に触れずにスコアリングロジックを変更できる。
 
-### II. Secure by Default
+### II. デフォルトで安全
 
-- Every Apex class MUST be declared `with sharing` unless a documented exception is approved in
-  review.
-- Every SOQL query MUST use `WITH USER_MODE` so that object and field-level security is enforced
-  (required by PMD `ApexCRUDViolation`).
-- Errors surfaced to the UI MUST go through `AuraHandledException`; stack traces and internal
-  details MUST NOT be exposed to users.
-- Secrets, org credentials and local org config (`.sf/`, `.sfdx/`) MUST NOT be committed.
+- すべての Apex クラスは、レビューで承認され文書化された例外がない限り、`with sharing` で宣言しなければならない
+  （MUST）。
+- すべての SOQL クエリは、オブジェクトと項目レベルのセキュリティを適用するために `WITH USER_MODE` を使わなければ
+  ならない（MUST）（PMD `ApexCRUDViolation` で必須）。
+- UI に表示するエラーは `AuraHandledException` を経由しなければならない（MUST）。スタックトレースや内部の詳細を
+  ユーザーに公開してはならない（MUST NOT）。
+- シークレット、組織の認証情報、ローカルの組織設定（`.sf/`、`.sfdx/`）をコミットしてはならない（MUST NOT）。
 
-Rationale: the component runs on record pages for many users; data visibility must match each
-user's permissions without extra code.
+理由: このコンポーネントは多くのユーザーのレコードページで動作する。データの可視性は、追加のコードなしに
+各ユーザーの権限と一致しなければならない。
 
-### III. Transparent, Deterministic Scoring
+### III. 透明で決定的なスコアリング
 
-The Account Health Score MUST be explainable from what the UI shows.
+取引先ヘルススコアは、UI に表示される内容から説明できなければならない（MUST）。
 
-- Every factor MUST produce a score in the range 0–100, a weight, a human-readable `label` and a
-  `displayValue` that shows the raw input behind the score.
-- Factor weights MUST be percentages that sum to exactly 100; the overall score is
-  `Σ (weight / 100 × score)`.
-- Scoring thresholds and penalties MUST be named `private static final` constants with ApexDoc;
-  magic numbers in formulas are not allowed.
-- "Last 12 months" MUST be expressed as `LAST_N_DAYS:365` (not `LAST_N_YEARS:1`).
-- Missing data MUST map to an explicit, documented score (for example, no closed opportunities
-  → neutral 50, no activity → 0) and a `displayValue` that says so; it MUST NOT throw or return
-  null.
-- Unknown factor keys MUST fail loudly (`IllegalArgumentException`), never be silently ignored.
-- Status bands in the UI (Healthy ≥ 70, Needs Attention ≥ 40, At Risk < 40) MUST be defined as
-  named constants in one place.
+- すべてのファクターは、0〜100 の範囲のスコア、重み、人が読める `label`、およびスコアの元になった生の入力値を
+  示す `displayValue` を生成しなければならない（MUST）。
+- ファクターの重みは合計がちょうど 100 になるパーセント値でなければならない（MUST）。総合スコアは
+  `Σ (weight / 100 × score)` とする。
+- スコアリングのしきい値とペナルティは、ApexDoc 付きの名前付き `private static final` 定数でなければならない
+  （MUST）。計算式内のマジックナンバーは認めない。
+- 「過去 12 か月」は `LAST_N_DAYS:365` で表さなければならない（MUST）（`LAST_N_YEARS:1` は使わない）。
+- データが欠けている場合は、明示的で文書化されたスコア（例: 完了した商談がない → 中立の 50、活動がない → 0）と、
+  その旨を示す `displayValue` に対応付けなければならない（MUST）。例外をスローしたり null を返したりしては
+  ならない（MUST NOT）。
+- 不明なファクターキーは明示的に失敗しなければならず（`IllegalArgumentException`）、黙って無視してはならない。
+- UI のステータス区分（良好 ≥ 70、要注意 ≥ 40、リスクあり < 40）は、1 か所で名前付き定数として定義しなければ
+  ならない（MUST）。
 
-Rationale: users act on the score; a number they cannot trace to its inputs erodes trust.
+理由: ユーザーはスコアに基づいて行動する。入力値までたどれない数値は信頼を損なう。
 
-### IV. Verified Before Merge
+### IV. マージ前の検証
 
-- New or changed Apex MUST ship with Apex test classes that cover the success path, empty-data
-  path and error path, with at least 75% org-wide coverage and assertions on scores, not only on
-  execution.
-- New or changed LWC behaviour MUST have Jest tests for each UI state (loading, error, empty,
-  data); placeholder tests (`expect(1).toBe(1)`) MUST be replaced when the component is touched.
-- Apex MUST pass a dry-run deploy (`sf project deploy start --dry-run`) before commit, because the
-  pre-commit Prettier step fails on Apex syntax errors.
-- Apex MUST pass Code Analyzer with the PMD Security, Performance and ErrorProne rule sets with no
-  new violations.
+- 新規または変更した Apex には、成功パス、データなしのパス、エラーパスをカバーする Apex テストクラスを
+  含めなければならない（MUST）。組織全体のカバレッジは 75% 以上とし、実行だけでなくスコアに対するアサーションを
+  含める。
+- 新規または変更した LWC の動作には、UI の各状態（読み込み中、エラー、データなし、データあり）に対する Jest テストが
+  なければならない（MUST）。コンポーネントに手を入れる際は、プレースホルダーのテスト（`expect(1).toBe(1)`）を
+  置き換えなければならない（MUST）。
+- Apex はコミット前に dry-run デプロイ（`sf project deploy start --dry-run`）に成功しなければならない（MUST）。
+  pre-commit の Prettier ステップは Apex の構文エラーで失敗するため。
+- Apex は、PMD の Security、Performance、ErrorProne ルールセットによる Code Analyzer で、新たな違反がない状態で
+  合格しなければならない（MUST）。
 
-Rationale: the org is the only runtime; catching errors locally is far cheaper than in a deployed
-org.
+理由: 組織が唯一の実行環境である。デプロイ済みの組織よりもローカルでエラーを見つけるほうがはるかに安い。
 
-### V. Documented Simplicity
+### V. 文書化されたシンプルさ
 
-- Every Apex class and member (public or private) MUST carry ApexDoc (`@description`, plus
-  `@param` / `@return` where applicable).
-- All code, comments and UI text MUST be written in English.
-- Build only what the current feature needs (YAGNI). Planned features in the LWC are kept as plain
-  `<p>` placeholders; a feature replaces only its own placeholder.
-- Empty blocks (empty constructors, empty `when else`) MUST NOT be added (PMD
-  `EmptyStatementBlock`).
-- Added complexity (new layers, frameworks, triggers, async jobs) MUST be justified in the
-  feature plan.
+- すべての Apex クラスとメンバー（public／private を問わず）は ApexDoc（`@description`、および該当する場合は
+  `@param`／`@return`）を持たなければならない（MUST）。
+- コメント、ApexDoc の説明文、UI テキスト、ドキュメントは日本語で書かなければならない（MUST）。識別子
+  （クラス名、メソッド名、変数名、API 名）、ファクターキー、ピックリスト値、ApexDoc のタグ名は英語（ASCII）の
+  ままとする。
+- 現在の機能に必要なものだけを作る（YAGNI）。LWC の予定機能はプレーンな `<p>` プレースホルダーとして残し、
+  各機能は自分のプレースホルダーだけを置き換える。
+- 空のブロック（空のコンストラクタ、空の `when else`）を追加してはならない（MUST NOT）（PMD
+  `EmptyStatementBlock`）。
+- 複雑さの追加（新しいレイヤー、フレームワーク、トリガー、非同期ジョブ）は、機能の計画で正当化しなければ
+  ならない（MUST）。
 
-Rationale: this is a learning lab project; readable, minimal code is the product as much as the
-feature is.
+理由: これは学習用のラボプロジェクトであり、読みやすく最小限のコードは機能と同じくらい重要な成果物である。
 
-## Platform & Technology Constraints
+## プラットフォームと技術の制約
 
-- Platform: Salesforce DX project, source format, `sourceApiVersion` 68.0, no namespace, single
-  package directory `force-app/main/default/`.
-- Backend: Apex only. UI: Lightning Web Components with SLDS and base `lightning-*` components;
-  no third-party UI libraries without an amendment.
-- Data access respects governor limits: aggregate queries (`SUM`, `COUNT`, `GROUP BY`) are
-  preferred over loading records; no SOQL or DML inside loops.
-- LWC reads data through `@wire` with `cacheable=true` Apex where possible; UI getters use
-  optional chaining (`this.health?.`) because the wire value is undefined in Jest.
-- Formatting is owned by Prettier (with `prettier-plugin-apex` and `@prettier/plugin-xml`); LWC
-  HTML is excluded and kept unwrapped. LWC JavaScript is linted with ESLint (`eslint.config.js`).
-- Demo data is created and removed only through `scripts/apex/seed-demo-data.apex` and
-  `scripts/apex/cleanup-demo-data.apex`.
+- プラットフォーム: Salesforce DX プロジェクト、ソース形式、`sourceApiVersion` 68.0、名前空間なし、
+  単一のパッケージディレクトリ `force-app/main/default/`。
+- バックエンド: Apex のみ。UI: SLDS と基本の `lightning-*` コンポーネントを使った Lightning Web Components。
+  改定なしにサードパーティの UI ライブラリを使わない。
+- データアクセスはガバナ制限を守る: レコードを読み込むより集計クエリ（`SUM`、`COUNT`、`GROUP BY`）を優先し、
+  ループ内で SOQL や DML を実行しない。
+- LWC は可能な限り `cacheable=true` の Apex を `@wire` で読み込む。UI の getter は、Jest では wire の値が
+  undefined になるため、オプショナルチェーン（`this.health?.`）を使う。
+- フォーマットは Prettier（`prettier-plugin-apex` と `@prettier/plugin-xml` 付き）が担う。LWC の HTML は対象外で、
+  折り返さない。LWC の JavaScript は ESLint（`eslint.config.js`）で検査する。
+- デモデータの作成と削除は `scripts/apex/seed-demo-data.apex` と `scripts/apex/cleanup-demo-data.apex` だけで行う。
 
-## Development Workflow & Quality Gates
+## 開発ワークフローと品質ゲート
 
-- Work happens on a feature branch (`feat/…`, `fix/…`, `chore/…`); pull requests target `master`.
-  Direct commits to `master` are not allowed.
-- Commit messages use a type prefix (`feat:`, `fix:`, `chore:`, `docs:`, `add:`) and describe one
-  logical change.
-- The pre-commit hook (husky + lint-staged) MUST pass: Prettier, ESLint on LWC JavaScript, and
-  related Jest tests. Hooks MUST NOT be skipped (`--no-verify`).
-- Before opening a PR the author MUST have: a passing dry-run deploy, passing Jest tests, no new
-  Code Analyzer violations, and, for scoring changes, a manual check via anonymous Apex or the
-  record page with seeded demo data.
-- Spec Kit features (`/speckit-specify` → `/speckit-plan` → `/speckit-tasks` →
-  `/speckit-implement`) MUST pass the Constitution Check in the plan before implementation.
+- 作業はフィーチャーブランチ（`feat/…`、`fix/…`、`chore/…`）で行い、プルリクエストは `master` 向けに作成する。
+  `master` への直接コミットは認めない。
+- コミットメッセージには種別のプレフィックス（`feat:`、`fix:`、`chore:`、`docs:`、`add:`）を付け、1 つの論理的な
+  変更を記述する。
+- pre-commit フック（husky + lint-staged）に合格しなければならない（MUST）: Prettier、LWC JavaScript への ESLint、
+  関連する Jest テスト。フックをスキップしてはならない（MUST NOT）（`--no-verify`）。
+- PR を作成する前に、作成者は次を満たしていなければならない（MUST）: dry-run デプロイの成功、Jest テストの成功、
+  Code Analyzer の新たな違反なし、そしてスコアリングの変更の場合は、匿名 Apex またはデモデータを投入した
+  レコードページでの手動確認。
+- Spec Kit の機能（`/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`）は、実装前に
+  計画の Constitution Check に合格しなければならない（MUST）。
 
-## Governance
+## ガバナンス
 
-- This constitution supersedes other practices in this repository. Where `CLAUDE.md` or other
-  guidance conflicts with it, the constitution wins until it is amended.
-- Amendments are made through a pull request that edits this file, states the reason, bumps the
-  version and updates the Last Amended date. Changes that affect existing code include a migration
-  note or follow-up tasks.
-- Versioning follows semantic versioning: MAJOR for removing or redefining a principle, MINOR for
-  a new principle or section or materially expanded guidance, PATCH for clarifications and
-  wording.
-- Every PR review and every Spec Kit plan MUST check compliance with the Core Principles. Any
-  deviation MUST be recorded with its justification in the plan's Complexity Tracking section.
-- Runtime development guidance (commands, architecture notes) lives in `CLAUDE.md`.
+- この憲章は、このリポジトリの他の慣行より優先される。`CLAUDE.md` やその他のガイダンスと矛盾する場合は、
+  改定されるまで憲章が優先される。
+- 改定は、このファイルを編集するプルリクエストで行い、理由を記載し、バージョンを上げ、最終改定日を更新する。
+  既存のコードに影響する変更には、移行に関する注記またはフォローアップのタスクを含める。
+- バージョニングはセマンティックバージョニングに従う: 原則の削除または再定義は MAJOR、新しい原則やセクションの
+  追加、またはガイダンスの大幅な拡充は MINOR、明確化や文言の修正は PATCH。
+- すべての PR レビューとすべての Spec Kit の計画で、基本原則への準拠を確認しなければならない（MUST）。逸脱がある場合は、
+  その正当な理由を計画の Complexity Tracking セクションに記録しなければならない（MUST）。
+- 実行時の開発ガイダンス（コマンド、アーキテクチャのメモ）は `CLAUDE.md` にある。
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
+**Version**: 2.0.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-20

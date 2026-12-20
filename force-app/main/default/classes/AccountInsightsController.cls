@@ -1,11 +1,11 @@
 /**
- * @description Controller exposing Account Insights data to Lightning components.
+ * @description Account Insights のデータを Lightning コンポーネントに公開するコントローラ。
  */
 public with sharing class AccountInsightsController {
     /**
-     * @description Returns the health score of the given Account.
-     * @param accountId Id of the Account to evaluate.
-     * @return AccountInsightsDTO containing the score and its contributing factors.
+     * @description 指定した取引先のヘルススコアを返す。
+     * @param accountId 評価対象の取引先の Id。
+     * @return スコアとその構成要素（ファクター）を含む AccountInsightsDTO。
      */
     @AuraEnabled(cacheable=true)
     public static AccountInsightsDTO getHealthScore(Id accountId) {

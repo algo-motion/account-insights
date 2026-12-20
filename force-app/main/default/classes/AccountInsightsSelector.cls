@@ -1,11 +1,11 @@
 /**
- * @description Selector encapsulating SOQL queries for Account Insights.
+ * @description Account Insights の SOQL クエリをまとめたセレクタ。
  */
 public with sharing class AccountInsightsSelector {
     /**
-     * @description Returns the total Amount of won Opportunities closed in the last 365 days.
-     * @param accountId Id of the Account whose Opportunities are summed.
-     * @return Total won Amount, or 0 when there are no matching Opportunities.
+     * @description 過去 365 日間に完了した成立商談の金額（Amount）合計を返す。
+     * @param accountId 商談を合計する取引先の Id。
+     * @return 成立金額の合計。該当する商談がない場合は 0。
      */
     public static Decimal getAmountPerYear(Id accountId) {
         AggregateResult ar = [
@@ -20,9 +20,9 @@ public with sharing class AccountInsightsSelector {
         return ar.get('total') == null ? 0 : (Decimal) ar.get('total');
     }
     /**
-     * @description Counts the open Cases of the given Account, grouped by Priority.
-     * @param accountId Id of the Account whose Cases are counted.
-     * @return Map of Priority to number of open Cases; empty when there are no open Cases.
+     * @description 指定した取引先の未完了ケースを優先度（Priority）ごとに数える。
+     * @param accountId ケースを数える取引先の Id。
+     * @return 優先度から未完了ケース数へのマップ。未完了ケースがない場合は空。
      */
     public static Map<String, Decimal> getOpenCaseCountsByPriority(
         Id accountId
@@ -40,9 +40,9 @@ public with sharing class AccountInsightsSelector {
         return result;
     }
     /**
-     * @description Returns the date of the most recent Task or Event on the given Account.
-     * @param accountId Id of the Account to check.
-     * @return Account.LastActivityDate, or null when the Account has no activity.
+     * @description 指定した取引先の最新の ToDo または行動の日付を返す。
+     * @param accountId 確認対象の取引先の Id。
+     * @return Account.LastActivityDate。活動がない場合は null。
      */
     public static Date getLastActivityDate(Id accountId) {
         return [
@@ -55,9 +55,9 @@ public with sharing class AccountInsightsSelector {
     }
 
     /**
-     * @description Counts the Opportunities of the given Account closed in the last 365 days, split into won and lost.
-     * @param accountId Id of the Account whose Opportunities are counted.
-     * @return Map with keys 'won' and 'lost' (both 0 when there are no closed Opportunities).
+     * @description 指定した取引先で過去 365 日間に完了した商談を、成立（won）と不成立（lost）に分けて数える。
+     * @param accountId 商談を数える取引先の Id。
+     * @return キー 'won' と 'lost' を持つマップ（完了した商談がない場合は両方 0）。
      */
     public static Map<String, Decimal> getClosedOpportunityCounts(
         Id accountId
