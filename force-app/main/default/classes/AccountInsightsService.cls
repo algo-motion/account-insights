@@ -15,6 +15,43 @@ public with sharing class AccountInsightsService {
      */
     private static final Decimal DAYS_INACTIVE_PENALTY = 2;
     /**
+     * @description 取引先を休眠とみなすまでの日数。最終接触からの日数がこの値を超えると休眠と判定する（ちょうどこの日数は休眠ではない）。
+     */
+    private static final Integer DORMANT_THRESHOLD_DAYS = 30;
+
+    /**
+     * @description 指定した取引先が休眠取引先かどうかを判定する。
+     * 閲覧ユーザーが参照できる完了済み ToDo と過去の行動のうち、最も新しい日付を最終接触日とする。
+     * @param accountId 判定対象の取引先の Id。
+     * @return 最終接触日、経過日数、しきい値、休眠かどうかを含む AccountDormancyDTO。
+     */
+    public static AccountDormancyDTO getDormancyStatus(Id accountId) {
+        Date lastContactDate;
+        for (
+            Date activityDate : AccountInsightsSelector.getLatestActivityDates(
+                    accountId
+                )
+                .values()
+        ) {
+            if (lastContactDate == null || activityDate > lastContactDate) {
+                lastContactDate = activityDate;
+            }
+        }
+
+        AccountDormancyDTO dto = new AccountDormancyDTO();
+        dto.thresholdDays = DORMANT_THRESHOLD_DAYS;
+        dto.hasContact = lastContactDate != null;
+        dto.lastContactDate = lastContactDate;
+        dto.daysSinceLastContact = dto.hasContact
+            ? lastContactDate.daysBetween(Date.today())
+            : null;
+        dto.isDormant =
+            !dto.hasContact ||
+            dto.daysSinceLastContact > DORMANT_THRESHOLD_DAYS;
+        return dto;
+    }
+
+    /**
      * @description 指定した取引先のヘルススコアを算出する。
      * @param accountId 評価対象の取引先の Id。
      * @return スコアとその構成要素（ファクター）を含む AccountInsightsDTO。

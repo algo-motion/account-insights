@@ -28,7 +28,7 @@ sf apex run --file <file.apex>
 sf apex tail log --debug-level SFDC_DevConsole
 ```
 
-Apex テストクラスはまだない。Apex は、dry-run デプロイと、`AccountInsightsService.getHealthScore(accountId)` を呼び出してファクターを出力する匿名 Apex で検証する。
+Apex のテストは `AccountInsightsServiceTest`（休眠判定と `getHealthScore` の最小限のテスト）にある。`sf apex run test --class-names AccountInsightsServiceTest --code-coverage --result-format human --wait 10` で実行する（組織へのデプロイが必要）。ヘルススコアのロジックは、匿名 Apex で `AccountInsightsService.getHealthScore(accountId)` を呼び出してファクターを出力して確認することもできる。
 
 ## アーキテクチャ
 
@@ -37,12 +37,13 @@ Apex はレイヤー構成で、SOQL は Selector にのみ書く。
 - `AccountInsightsService.getHealthScore` はファクターごとに Selector を 1 回呼び出し、その結果を `Map<String, Decimal>` として private の `addFactor(dto, values, key)` に渡す。`addFactor` は `switch on key`（`revenue`、`openCases`、`lastActivity`、`winRate`。`when else` は例外をスローする）。各分岐で 0〜100 のスコア、重み、`displayValue` 文字列を算出する。スコアリング定数（`REVENUE_TARGET`、`OPEN_CASE_PENALTY`、`DAYS_INACTIVE_PENALTY`）はクラス先頭の `private static final`。最後に `dto.calcScore()` を呼び出す。
 - `AccountInsightsSelector` は static のクエリメソッドを持つ。すべて `WITH USER_MODE` を使い（PMD `ApexCRUDViolation` で必須）、「過去 12 か月」には `LAST_N_DAYS:365` を使う（`LAST_N_YEARS:1` は `>=` と組み合わせると約 2 年になるため使わない）。戻り値は null にしない（0、または空／初期値入りのマップ）。`Task.ActivityDate` は `MAX()` に対応していないため、`Account.LastActivityDate` を使う。
 - `AccountInsightsDTO` のファクターの重みは合計 100 になるパーセント値。`calcScore()` は `weight / 100 * score` を合計する。
+- 休眠取引先アラートは `getDormancyStatus`（Controller → Service → Selector）が `AccountDormancyDTO` を返す。ヘルススコアとは別のメソッド・DTO・`@wire` なので、片方のエラーがもう片方に影響しない。Selector の `getLatestActivityDates` は、完了済みで日付のある `Task`（記録されたメールを含む）と今日以前の `Event` の最新日付を `WITH USER_MODE` で取得する。`Account.LastActivityDate` は閲覧ユーザーが参照できない活動や将来の行動も反映するため、ここでは使わない。しきい値は Service の `DORMANT_THRESHOLD_DAYS`（30 日、ちょうど 30 日は休眠ではない）で、LWC は DTO の `thresholdDays` を表示する。
 
 LWC `accountInsights`:
 
 - UI の状態を返す getter は `this.health?.` のオプショナルチェーンを使う。Jest では wire の値が undefined になるため。
 - ヘルプテキストは `${label} ${weight}%` を表示するので、重みはパーセント値のままにする。
-- HTML にはヘルススコアのセクションと、予定機能（休眠取引先アラート、タイムライン、営業／カスタマーサービス／ユーティリティのカード）のプレーンテキストの `<p>` プレースホルダーが含まれる。実装する機能のプレースホルダーだけを置き換える。
+- HTML にはヘルススコアのセクションと、予定機能（タイムライン、営業／カスタマーサービス／ユーティリティのカード）のプレーンテキストの `<p>` プレースホルダーが含まれる（休眠取引先アラートは実装済み）。実装する機能のプレースホルダーだけを置き換える。
 
 ## 規約とツール
 

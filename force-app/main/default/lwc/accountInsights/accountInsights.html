@@ -85,7 +85,23 @@
                                     </p>
                                 </template>
                             </section>
-                            <p>「休眠」取引先アラート: 過去 X 日間に活動やメールがない取引先</p>
+                            <section class="dormancy slds-p-horizontal_small slds-m-bottom_medium">
+                                <template lwc:if={hasDormancyError}>
+                                    <p data-id="dormancy-error" class="slds-text-color_error">{dormancyErrorMessage}</p>
+                                </template>
+                                <template lwc:elseif={isDormantWithContact}>
+                                    <div data-id="dormancy-alert" class="slds-notify slds-notify_alert slds-alert_warning" role="status">
+                                        <lightning-icon class="slds-m-right_x-small" icon-name="utility:warning" size="x-small" alternative-text="警告"></lightning-icon>
+                                        <p>休眠取引先: 最終接触日 <lightning-formatted-date-time value={lastContactDate} year="numeric" month="2-digit" day="2-digit" time-zone="UTC"></lightning-formatted-date-time>（{daysSinceLastContact} 日間接触なし）。基準: {dormancyThresholdDays} 日</p>
+                                    </div>
+                                </template>
+                                <template lwc:elseif={isDormantWithoutContact}>
+                                    <div data-id="dormancy-alert" class="slds-notify slds-notify_alert slds-alert_warning" role="status">
+                                        <lightning-icon class="slds-m-right_x-small" icon-name="utility:warning" size="x-small" alternative-text="警告"></lightning-icon>
+                                        <p>休眠取引先: 接触記録なし。基準: {dormancyThresholdDays} 日</p>
+                                    </div>
+                                </template>
+                            </section>
                             <p>360° タイムライン: 商談・ケース・メール・会議・契約を 1 つのタイムラインに表示</p>
                         </div>
                         <p slot="footer">カードフッター</p>

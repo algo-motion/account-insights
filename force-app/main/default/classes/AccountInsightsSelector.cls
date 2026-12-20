@@ -83,4 +83,42 @@ public with sharing class AccountInsightsSelector {
         }
         return result;
     }
+
+    /**
+     * @description 指定した取引先について、閲覧ユーザーが参照できる最新の接触日を活動の種類ごとに返す。
+     * 完了済みで日付のある ToDo（記録されたメールを含む）と、今日以前の行動が対象。将来の予定は含めない。
+     * @param accountId 確認対象の取引先の Id。
+     * @return キー 'task'（最新の完了済み ToDo の日付）と 'event'（最新の過去の行動の日付）を持つマップ。
+     * 該当する活動がない種類のキーは含めない（どちらもない場合は空のマップ）。
+     */
+    public static Map<String, Date> getLatestActivityDates(Id accountId) {
+        Map<String, Date> result = new Map<String, Date>();
+        List<Task> tasks = [
+            SELECT ActivityDate
+            FROM Task
+            WHERE
+                AccountId = :accountId
+                AND IsClosed = TRUE
+                AND ActivityDate != NULL
+                AND ActivityDate <= TODAY
+            WITH USER_MODE
+            ORDER BY ActivityDate DESC
+            LIMIT 1
+        ];
+        if (!tasks.isEmpty()) {
+            result.put('task', tasks[0].ActivityDate);
+        }
+        List<Event> events = [
+            SELECT ActivityDate
+            FROM Event
+            WHERE AccountId = :accountId AND ActivityDate <= TODAY
+            WITH USER_MODE
+            ORDER BY ActivityDate DESC
+            LIMIT 1
+        ];
+        if (!events.isEmpty()) {
+            result.put('event', events[0].ActivityDate);
+        }
+        return result;
+    }
 }
