@@ -10,12 +10,14 @@ List<Event> events = [SELECT Id FROM Event WHERE WhatId IN :accountIds];
 List<Case> cases = [SELECT Id FROM Case WHERE AccountId IN :accountIds];
 List<Opportunity> opportunities = [SELECT Id FROM Opportunity WHERE AccountId IN :accountIds];
 List<Contact> contacts = [SELECT Id FROM Contact WHERE AccountId IN :accountIds];
+List<Contract> contracts = [SELECT Id FROM Contract WHERE AccountId IN :accountIds];
 
 delete tasks;
 delete events;
 delete cases;
 delete opportunities;
 delete contacts;
+delete contracts;
 delete [SELECT Id FROM Account WHERE Id IN :accountIds];
 
 // ログを出力
@@ -25,4 +27,5 @@ System.debug(LoggingLevel.ERROR, 'デモデータを削除しました: '
     + opportunities.size() + ' 件の商談、'
     + cases.size() + ' 件のケース、'
     + tasks.size() + ' 件の ToDo、'
-    + events.size() + ' 件の行動');
+    + events.size() + ' 件の行動、'
+    + contracts.size() + ' 件の契約');

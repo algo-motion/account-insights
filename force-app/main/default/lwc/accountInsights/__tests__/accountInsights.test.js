@@ -1,6 +1,7 @@
 import { createElement } from "@lwc/engine-dom";
 import AccountInsights from "c/accountInsights";
 import getDormancyStatus from "@salesforce/apex/AccountInsightsController.getDormancyStatus";
+import getTimeline from "@salesforce/apex/AccountInsightsController.getTimeline";
 
 // Apex の wire をテスト用アダプタに差し替え、emit／error でデータを流し込めるようにする
 jest.mock(
@@ -23,6 +24,36 @@ jest.mock(
     },
     { virtual: true }
 );
+
+jest.mock(
+    "@salesforce/apex/AccountInsightsController.getTimeline",
+    () => {
+        const {
+            createApexTestWireAdapter
+        } = require("@salesforce/sfdx-lwc-jest");
+        return { default: createApexTestWireAdapter(jest.fn()) };
+    },
+    { virtual: true }
+);
+
+// 遷移の呼び出しを検証するため、NavigationMixin を差し替える
+const mockNavigate = jest.fn();
+jest.mock("lightning/navigation", () => {
+    const Navigate = Symbol("Navigate");
+    const GenerateUrl = Symbol("GenerateUrl");
+    const NavigationMixin = (Base) =>
+        class extends Base {
+            [Navigate](pageReference) {
+                mockNavigate(pageReference);
+            }
+            [GenerateUrl]() {
+                return Promise.resolve("https://www.example.com");
+            }
+        };
+    NavigationMixin.Navigate = Navigate;
+    NavigationMixin.GenerateUrl = GenerateUrl;
+    return { NavigationMixin };
+});
 
 const DORMANT_WITH_CONTACT = {
     isDormant: true,
@@ -155,5 +186,223 @@ describe("c-account-insights 休眠取引先アラート", () => {
         expect(alert.querySelector("lightning-icon").alternativeText).toBe(
             "警告"
         );
+    });
+});
+
+const TIMELINE = {
+    hasMore: false,
+    items: [
+        {
+            type: "meeting",
+            recordId: "00U000000000001AAA",
+            title: "Quarterly Business Review",
+            status: null,
+            itemDate: "2026-12-18",
+            itemDateTime: "2026-12-18T01:00:00.000Z"
+        },
+        {
+            type: "email",
+            recordId: "00T000000000001AAA",
+            title: "Email",
+            status: null,
+            itemDate: "2026-12-15",
+            itemDateTime: null
+        },
+        {
+            type: "case",
+            recordId: "500000000000001AAA",
+            title: "Invoice amount incorrect",
+            status: "新規",
+            itemDate: "2026-12-10",
+            itemDateTime: "2026-12-10T05:30:00.000Z"
+        },
+        {
+            type: "opportunity",
+            recordId: "006000000000001AAA",
+            title: "Apex Energy JSC - Analytics",
+            status: "成立",
+            itemDate: "2026-11-30",
+            itemDateTime: null
+        },
+        {
+            type: "contract",
+            recordId: "800000000000001AAA",
+            title: "契約 00000101",
+            status: "ドラフト",
+            itemDate: "2026-09-01",
+            itemDateTime: null
+        }
+    ]
+};
+
+describe("c-account-insights 360° タイムライン", () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    /**
+     * タイムラインの要素を data-id で取得する。
+     * @param {HTMLElement} element コンポーネント
+     * @param {string} id data-id の値
+     * @returns {Element} 見つかった要素（なければ null）
+     */
+    function query(element, id) {
+        return element.shadowRoot.querySelector(`[data-id="${id}"]`);
+    }
+
+    it("初期状態では全種類を選択して取得し、読み込み中はスピナーを表示する", async () => {
+        const element = createComponent();
+        await flushPromises();
+
+        expect(getTimeline.getLastConfig()).toEqual({
+            accountId: "001000000000001AAA",
+            types: ["opportunity", "case", "email", "meeting", "contract"]
+        });
+        expect(query(element, "timeline-spinner")).not.toBeNull();
+        expect(query(element, "timeline-item")).toBeNull();
+        expect(
+            element.shadowRoot.querySelector("lightning-checkbox-group").value
+        ).toEqual(["opportunity", "case", "email", "meeting", "contract"]);
+    });
+
+    it("取得に失敗した場合はタイムラインにだけエラーを表示する", async () => {
+        const element = createComponent();
+        getTimeline.error({ message: "ケースを参照する権限がありません。" });
+        getDormancyStatus.emit(DORMANT_NO_CONTACT);
+        await flushPromises();
+
+        const error = query(element, "timeline-error");
+        expect(error).not.toBeNull();
+        expect(error.textContent).toContain(
+            "ケースを参照する権限がありません。"
+        );
+        expect(query(element, "timeline-spinner")).toBeNull();
+        expect(query(element, "dormancy-alert")).not.toBeNull();
+    });
+
+    it("全種類を選択して 0 件の場合は「表示できる履歴はありません」を表示する", async () => {
+        const element = createComponent();
+        getTimeline.emit({ hasMore: false, items: [] });
+        await flushPromises();
+
+        expect(query(element, "timeline-empty").textContent).toBe(
+            "表示できる履歴はありません"
+        );
+    });
+
+    it("項目を新しい順に、種類・日付・件名のリンク・状態付きで表示する", async () => {
+        const element = createComponent();
+        getTimeline.emit(TIMELINE);
+        await flushPromises();
+
+        const items = element.shadowRoot.querySelectorAll(
+            '[data-id="timeline-item"]'
+        );
+        expect(items.length).toBe(5);
+
+        const caseItem = items[2];
+        expect(caseItem.textContent).toContain("ケース");
+        expect(caseItem.textContent).toContain("新規");
+        const icon = caseItem.querySelector("lightning-icon");
+        expect(icon.iconName).toBe("standard:case");
+        expect(icon.alternativeText).toBe("ケース");
+        const link = caseItem.querySelector("a");
+        expect(link.textContent).toBe("Invoice amount incorrect");
+        expect(link.getAttribute("href")).toBe(
+            "/lightning/r/500000000000001AAA/view"
+        );
+        // 時刻を持つ種類は日時を表示する
+        const caseDate = caseItem.querySelector(
+            "lightning-formatted-date-time"
+        );
+        expect(caseDate.value).toBe("2026-12-10T05:30:00.000Z");
+        expect(caseDate.hour).toBe("2-digit");
+
+        const emailItem = items[1];
+        expect(emailItem.querySelector("lightning-icon").alternativeText).toBe(
+            "メール"
+        );
+        const emailDate = emailItem.querySelector(
+            "lightning-formatted-date-time"
+        );
+        expect(emailDate.value).toBe("2026-12-15");
+        expect(emailDate.hour).toBeUndefined();
+        expect(query(element, "timeline-more")).toBeNull();
+    });
+
+    it("さらに古い項目がある場合は案内を表示する", async () => {
+        const element = createComponent();
+        getTimeline.emit({ ...TIMELINE, hasMore: true });
+        await flushPromises();
+
+        expect(query(element, "timeline-more").textContent).toBe(
+            "さらに古い項目があります（最新 50 件を表示）"
+        );
+    });
+
+    it("種類の選択を変更すると選択した種類で取得し直す", async () => {
+        const element = createComponent();
+        getTimeline.emit(TIMELINE);
+        await flushPromises();
+
+        element.shadowRoot
+            .querySelector("lightning-checkbox-group")
+            .dispatchEvent(
+                new CustomEvent("change", {
+                    detail: { value: ["case", "email"] }
+                })
+            );
+        await flushPromises();
+
+        expect(getTimeline.getLastConfig()).toEqual({
+            accountId: "001000000000001AAA",
+            types: ["case", "email"]
+        });
+
+        getTimeline.emit({ hasMore: false, items: [] });
+        await flushPromises();
+        expect(query(element, "timeline-empty").textContent).toBe(
+            "選択した種類の履歴はありません"
+        );
+    });
+
+    it("種類をすべて外すと「選択した種類の履歴はありません」を表示する", async () => {
+        const element = createComponent();
+        getTimeline.emit(TIMELINE);
+        await flushPromises();
+
+        element.shadowRoot
+            .querySelector("lightning-checkbox-group")
+            .dispatchEvent(
+                new CustomEvent("change", { detail: { value: [] } })
+            );
+        await flushPromises();
+
+        expect(query(element, "timeline-empty").textContent).toBe(
+            "選択した種類の履歴はありません"
+        );
+        expect(query(element, "timeline-item")).toBeNull();
+    });
+
+    it("件名をクリックすると元レコードのページへ遷移する", async () => {
+        const element = createComponent();
+        getTimeline.emit(TIMELINE);
+        await flushPromises();
+
+        element.shadowRoot
+            .querySelectorAll('[data-id="timeline-item"]')[2]
+            .querySelector("a")
+            .click();
+
+        expect(mockNavigate).toHaveBeenCalledWith({
+            type: "standard__recordPage",
+            attributes: {
+                recordId: "500000000000001AAA",
+                actionName: "view"
+            }
+        });
     });
 });

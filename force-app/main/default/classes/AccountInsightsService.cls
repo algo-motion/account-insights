@@ -18,6 +18,316 @@ public with sharing class AccountInsightsService {
      * @description 取引先を休眠とみなすまでの日数。最終接触からの日数がこの値を超えると休眠と判定する（ちょうどこの日数は休眠ではない）。
      */
     private static final Integer DORMANT_THRESHOLD_DAYS = 30;
+    /**
+     * @description 360° タイムラインの表示期間（日数）。今日と、今日からこの日数前までを表示する（ちょうどこの日数前を含む）。
+     */
+    private static final Integer TIMELINE_PERIOD_DAYS = 365;
+    /**
+     * @description 360° タイムラインに表示する最大件数。これを超える項目がある場合は hasMore を true にする。
+     */
+    private static final Integer TIMELINE_MAX_ITEMS = 50;
+    /**
+     * @description 360° タイムラインの種類キーと、その元になるオブジェクト。
+     * リストの順序は、同じ日付で時刻を持たない項目を並べる順序でもある。
+     */
+    private static final List<String> TIMELINE_TYPE_ORDER = new List<String>{
+        'opportunity',
+        'case',
+        'email',
+        'meeting',
+        'contract'
+    };
+    /**
+     * @description 種類キーから、その種類の元になるオブジェクトへのマップ。参照権限の確認に使う。
+     */
+    private static final Map<String, Schema.SObjectType> TIMELINE_TYPE_OBJECTS = new Map<String, Schema.SObjectType>{
+        'opportunity' => Opportunity.SObjectType,
+        'case' => Case.SObjectType,
+        'email' => Task.SObjectType,
+        'meeting' => Event.SObjectType,
+        'contract' => Contract.SObjectType
+    };
+    /**
+     * @description 種類キーから、その種類のクエリが読み取る項目（取得項目と絞り込み条件の項目）へのマップ。
+     * 閲覧ユーザーがいずれかを参照できない種類は、クエリせずに除外する（WITH USER_MODE の例外で全体がエラーになるのを防ぐ）。
+     */
+    private static final Map<String, List<Schema.SObjectField>> TIMELINE_TYPE_FIELDS = new Map<String, List<Schema.SObjectField>>{
+        'opportunity' => new List<Schema.SObjectField>{
+            Opportunity.AccountId,
+            Opportunity.Name,
+            Opportunity.StageName,
+            Opportunity.CloseDate
+        },
+        'case' => new List<Schema.SObjectField>{
+            Case.AccountId,
+            Case.Subject,
+            Case.Status,
+            Case.CreatedDate
+        },
+        'email' => new List<Schema.SObjectField>{
+            Task.AccountId,
+            Task.Subject,
+            Task.TaskSubtype,
+            Task.ActivityDate
+        },
+        'meeting' => new List<Schema.SObjectField>{
+            Event.AccountId,
+            Event.Subject,
+            Event.IsChild,
+            Event.ActivityDate,
+            Event.StartDateTime
+        },
+        'contract' => new List<Schema.SObjectField>{
+            Contract.AccountId,
+            Contract.ContractNumber,
+            Contract.Status,
+            Contract.StartDate
+        }
+    };
+    /**
+     * @description 件名が空の項目に表示する文言。
+     */
+    private static final String NO_TITLE = '（件名なし）';
+
+    /**
+     * @description 指定した取引先の 360° タイムラインを返す。
+     * 選択された種類のうち閲覧ユーザーが参照できるものについて、表示期間内（今日以前）の項目を新しい順に最大 TIMELINE_MAX_ITEMS 件返す。
+     * @param accountId 対象の取引先の Id。
+     * @param types 表示する種類キーの一覧。null または空の場合は 0 件を返す。
+     * @return 項目の一覧と、上限を超える項目があるかどうかを含む AccountTimelineDTO。
+     * @throws IllegalArgumentException 不明な種類キーが含まれる場合。
+     */
+    public static AccountTimelineDTO getTimeline(
+        Id accountId,
+        List<String> types
+    ) {
+        AccountTimelineDTO dto = new AccountTimelineDTO();
+        Set<String> selected = selectAccessibleTimelineTypes(types);
+        if (selected.isEmpty()) {
+            return dto;
+        }
+
+        Date periodStart = Date.today().addDays(-TIMELINE_PERIOD_DAYS);
+        Integer limitRows = TIMELINE_MAX_ITEMS + 1;
+        List<AccountTimelineDTO.Item> items = new List<AccountTimelineDTO.Item>();
+        if (selected.contains('opportunity')) {
+            for (
+                Opportunity opp : AccountInsightsSelector.getOpportunitiesForTimeline(
+                    accountId,
+                    periodStart,
+                    limitRows
+                )
+            ) {
+                items.add(
+                    newTimelineItem(
+                        'opportunity',
+                        opp.Id,
+                        opp.Name,
+                        opp.StageName,
+                        opp.CloseDate,
+                        null
+                    )
+                );
+            }
+        }
+        if (selected.contains('case')) {
+            for (
+                Case c : AccountInsightsSelector.getCasesForTimeline(
+                    accountId,
+                    Datetime.newInstance(
+                        periodStart,
+                        Time.newInstance(0, 0, 0, 0)
+                    ),
+                    limitRows
+                )
+            ) {
+                items.add(
+                    newTimelineItem(
+                        'case',
+                        c.Id,
+                        c.Subject,
+                        c.Status,
+                        c.CreatedDate.date(),
+                        c.CreatedDate
+                    )
+                );
+            }
+        }
+        if (selected.contains('email')) {
+            for (
+                Task email : AccountInsightsSelector.getEmailsForTimeline(
+                    accountId,
+                    periodStart,
+                    limitRows
+                )
+            ) {
+                items.add(
+                    newTimelineItem(
+                        'email',
+                        email.Id,
+                        email.Subject,
+                        null,
+                        email.ActivityDate,
+                        null
+                    )
+                );
+            }
+        }
+        if (selected.contains('meeting')) {
+            for (
+                Event meeting : AccountInsightsSelector.getMeetingsForTimeline(
+                    accountId,
+                    periodStart,
+                    limitRows
+                )
+            ) {
+                items.add(
+                    newTimelineItem(
+                        'meeting',
+                        meeting.Id,
+                        meeting.Subject,
+                        null,
+                        meeting.ActivityDate,
+                        meeting.StartDateTime
+                    )
+                );
+            }
+        }
+        if (selected.contains('contract')) {
+            for (
+                Contract contract : AccountInsightsSelector.getContractsForTimeline(
+                    accountId,
+                    periodStart,
+                    limitRows
+                )
+            ) {
+                items.add(
+                    newTimelineItem(
+                        'contract',
+                        contract.Id,
+                        '契約 ' + contract.ContractNumber,
+                        contract.Status,
+                        contract.StartDate,
+                        null
+                    )
+                );
+            }
+        }
+
+        items.sort(new TimelineItemComparator());
+        dto.hasMore = items.size() > TIMELINE_MAX_ITEMS;
+        for (
+            Integer i = 0; i < Math.min(items.size(), TIMELINE_MAX_ITEMS); i++
+        ) {
+            dto.items.add(items[i]);
+        }
+        return dto;
+    }
+
+    /**
+     * @description 種類キーを検証し、閲覧ユーザーがオブジェクトと必要な項目をすべて参照できる種類だけを返す。
+     * @param types 種類キーの一覧（null 可）。
+     * @return 参照できる種類キーの集合。
+     * @throws IllegalArgumentException 不明な種類キーが含まれる場合。
+     */
+    private static Set<String> selectAccessibleTimelineTypes(
+        List<String> types
+    ) {
+        Set<String> result = new Set<String>();
+        if (types == null) {
+            return result;
+        }
+        for (String type : types) {
+            if (!TIMELINE_TYPE_OBJECTS.containsKey(type)) {
+                throw new IllegalArgumentException('不明な種類キー: ' + type);
+            }
+            if (isTimelineTypeAccessible(type)) {
+                result.add(type);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * @description 閲覧ユーザーが、指定した種類のオブジェクトと、クエリが読み取る項目をすべて参照できるかどうかを返す。
+     * @param type 種類キー（検証済み）。
+     * @return すべて参照できる場合は true。
+     */
+    private static Boolean isTimelineTypeAccessible(String type) {
+        if (!TIMELINE_TYPE_OBJECTS.get(type).getDescribe().isAccessible()) {
+            return false;
+        }
+        for (Schema.SObjectField field : TIMELINE_TYPE_FIELDS.get(type)) {
+            if (!field.getDescribe().isAccessible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * @description タイムラインの項目を作成する。件名が空の場合は「（件名なし）」にする。
+     * @param type 種類キー。
+     * @param recordId 元のレコードの Id。
+     * @param title 件名・名前。
+     * @param status 状態の表示ラベル（なければ null）。
+     * @param itemDate 表示日付。
+     * @param itemDateTime 日時（時刻を持たない種類は null）。
+     * @return 作成した項目。
+     */
+    private static AccountTimelineDTO.Item newTimelineItem(
+        String type,
+        Id recordId,
+        String title,
+        String status,
+        Date itemDate,
+        Datetime itemDateTime
+    ) {
+        AccountTimelineDTO.Item item = new AccountTimelineDTO.Item();
+        item.type = type;
+        item.recordId = recordId;
+        item.title = String.isBlank(title) ? NO_TITLE : title;
+        item.status = status;
+        item.itemDate = itemDate;
+        item.itemDateTime = itemDateTime;
+        return item;
+    }
+
+    /**
+     * @description タイムラインの項目の並び順を決める比較器。
+     * 表示日付の降順 → 同じ日付では時刻を持つ項目を時刻の降順で先に → 種類の順 → 件名の昇順。
+     */
+    private class TimelineItemComparator implements Comparator<AccountTimelineDTO.Item> {
+        /**
+         * @description 2 つの項目を比較する。
+         * @param a 比較する項目。
+         * @param b 比較する項目。
+         * @return a を先に並べる場合は負の値、b を先に並べる場合は正の値、同順の場合は 0。
+         */
+        public Integer compare(
+            AccountTimelineDTO.Item a,
+            AccountTimelineDTO.Item b
+        ) {
+            if (a.itemDate != b.itemDate) {
+                return a.itemDate > b.itemDate ? -1 : 1;
+            }
+            Boolean aHasTime = a.itemDateTime != null;
+            Boolean bHasTime = b.itemDateTime != null;
+            if (aHasTime != bHasTime) {
+                return aHasTime ? -1 : 1;
+            }
+            if (aHasTime && a.itemDateTime != b.itemDateTime) {
+                return a.itemDateTime > b.itemDateTime ? -1 : 1;
+            }
+            Integer typeOrder =
+                TIMELINE_TYPE_ORDER.indexOf(a.type) -
+                TIMELINE_TYPE_ORDER.indexOf(b.type);
+            if (typeOrder != 0) {
+                return typeOrder;
+            }
+            return a.title.compareTo(b.title);
+        }
+    }
 
     /**
      * @description 指定した取引先が休眠取引先かどうかを判定する。

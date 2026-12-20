@@ -102,7 +102,54 @@
                                     </div>
                                 </template>
                             </section>
-                            <p>360° タイムライン: 商談・ケース・メール・会議・契約を 1 つのタイムラインに表示</p>
+                            <section class="timeline slds-p-horizontal_small slds-m-bottom_medium">
+                                <h3 class="slds-text-heading_small slds-m-bottom_x-small">360° タイムライン</h3>
+                                <lightning-checkbox-group name="timelineTypes" label="表示する種類" options={timelineTypeOptions} value={selectedTimelineTypes} onchange={handleTimelineTypeChange} class="timeline__filter slds-m-bottom_small"></lightning-checkbox-group>
+                                <template lwc:if={hasTimelineError}>
+                                    <p data-id="timeline-error" class="slds-text-color_error">{timelineErrorMessage}</p>
+                                </template>
+                                <template lwc:elseif={isTimelineLoading}>
+                                    <div data-id="timeline-spinner" class="timeline__placeholder slds-is-relative">
+                                        <lightning-spinner size="small" alternative-text="タイムラインを読み込み中"></lightning-spinner>
+                                    </div>
+                                </template>
+                                <template lwc:elseif={timelineEmptyMessage}>
+                                    <p data-id="timeline-empty" class="slds-text-color_weak">{timelineEmptyMessage}</p>
+                                </template>
+                                <template lwc:elseif={hasTimelineItems}>
+                                    <ul class="slds-timeline">
+                                        <template for:each={timelineItems} for:item="item">
+                                            <li key={item.recordId} data-id="timeline-item" class="slds-m-bottom_small">
+                                                <div class="slds-media">
+                                                    <div class="slds-media__figure">
+                                                        <lightning-icon icon-name={item.iconName} size="small" alternative-text={item.typeLabel} title={item.typeLabel}></lightning-icon>
+                                                    </div>
+                                                    <div class="slds-media__body">
+                                                        <div class="slds-grid slds-grid_align-spread">
+                                                            <span class="slds-text-body_small slds-text-color_weak">{item.typeLabel}</span>
+                                                            <span class="slds-text-body_small slds-text-color_weak">
+                                                                <template lwc:if={item.hasTime}>
+                                                                    <lightning-formatted-date-time value={item.itemDateTime} year="numeric" month="2-digit" day="2-digit" hour="2-digit" minute="2-digit"></lightning-formatted-date-time>
+                                                                </template>
+                                                                <template lwc:else>
+                                                                    <lightning-formatted-date-time value={item.itemDate} year="numeric" month="2-digit" day="2-digit" time-zone="UTC"></lightning-formatted-date-time>
+                                                                </template>
+                                                            </span>
+                                                        </div>
+                                                        <a href={item.url} data-record-id={item.recordId} onclick={handleTimelineItemClick}>{item.title}</a>
+                                                        <template lwc:if={item.status}>
+                                                            <p class="slds-text-body_small">{item.status}</p>
+                                                        </template>
+                                                    </div>
+                                                </div>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                    <template lwc:if={timelineHasMore}>
+                                        <p data-id="timeline-more" class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">さらに古い項目があります（最新 50 件を表示）</p>
+                                    </template>
+                                </template>
+                            </section>
                         </div>
                         <p slot="footer">カードフッター</p>
                     </lightning-card>
