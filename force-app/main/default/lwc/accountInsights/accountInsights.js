@@ -1,14 +1,30 @@
 import { api, LightningElement, wire } from "lwc";
 import getHealthScore from "@salesforce/apex/AccountInsightsController.getHealthScore";
+import getDormancyStatus from "@salesforce/apex/AccountInsightsController.getDormancyStatus";
 
 const HEALTHY_THRESHOLD = 70;
 const AT_RISK_THRESHOLD = 40;
+
+/**
+ * wire のエラーから表示用のメッセージを取り出す。
+ * Apex のエラーは body.message に、JS のエラーは message にメッセージを持つ。
+ * @param {object} error wire のエラー
+ * @returns {string} 表示用のメッセージ
+ */
+function toErrorMessage(error) {
+    return (
+        error?.body?.message ?? error?.message ?? "不明なエラーが発生しました。"
+    );
+}
 
 export default class AccountInsights extends LightningElement {
     @api recordId;
 
     @wire(getHealthScore, { accountId: "$recordId" })
     health;
+
+    @wire(getDormancyStatus, { accountId: "$recordId" })
+    dormancy;
 
     handleRetry() {
         // TODO: 再試行を実装する
@@ -31,13 +47,39 @@ export default class AccountInsights extends LightningElement {
     }
 
     get errorMessage() {
-        // Apex のエラーは body.message に、JS のエラーは message にメッセージを持つ
-        const error = this.health?.error;
+        return toErrorMessage(this.health?.error);
+    }
+
+    get hasDormancyError() {
+        return !!this.dormancy?.error;
+    }
+
+    get dormancyErrorMessage() {
+        return toErrorMessage(this.dormancy?.error);
+    }
+
+    get isDormantWithContact() {
         return (
-            error?.body?.message ??
-            error?.message ??
-            "不明なエラーが発生しました。"
+            !!this.dormancy?.data?.isDormant && this.dormancy.data.hasContact
         );
+    }
+
+    get isDormantWithoutContact() {
+        return (
+            !!this.dormancy?.data?.isDormant && !this.dormancy.data.hasContact
+        );
+    }
+
+    get lastContactDate() {
+        return this.dormancy?.data?.lastContactDate;
+    }
+
+    get daysSinceLastContact() {
+        return this.dormancy?.data?.daysSinceLastContact;
+    }
+
+    get dormancyThresholdDays() {
+        return this.dormancy?.data?.thresholdDays;
     }
 
     get score() {

@@ -15,4 +15,18 @@ public with sharing class AccountInsightsController {
             throw new AuraHandledException(e.getMessage());
         }
     }
+
+    /**
+     * @description 指定した取引先の休眠判定を返す。
+     * @param accountId 判定対象の取引先の Id。
+     * @return 最終接触日、経過日数、しきい値、休眠かどうかを含む AccountDormancyDTO。
+     */
+    @AuraEnabled(cacheable=true)
+    public static AccountDormancyDTO getDormancyStatus(Id accountId) {
+        try {
+            return AccountInsightsService.getDormancyStatus(accountId);
+        } catch (Exception e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
 }
