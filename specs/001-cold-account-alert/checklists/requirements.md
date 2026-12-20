@@ -1,38 +1,38 @@
-# Specification Quality Checklist: 休眠取引先アラート（Cold Account Alert）
+# 仕様品質チェックリスト: 休眠取引先アラート（Cold Account Alert）
 
-**Purpose**: Validate specification completeness and quality before proceeding to planning
-**Created**: 2026-12-20
-**Feature**: [spec.md](../spec.md)
+**目的**: 計画フェーズに進む前に、仕様の完全性と品質を検証する
+**作成日**: 2026-12-20
+**対象機能**: [spec.md](../spec.md)
 
-## Content Quality
+## 内容の品質
 
-- [x] No implementation details (languages, frameworks, APIs)
-- [x] Focused on user value and business needs
-- [x] Written for non-technical stakeholders
-- [x] All mandatory sections completed
+- [x] 実装の詳細（言語、フレームワーク、API）が含まれていない
+- [x] ユーザーにとっての価値とビジネス上のニーズに焦点を当てている
+- [x] 技術者以外の関係者にも理解できるように書かれている
+- [x] 必須セクションがすべて記入されている
 
-## Requirement Completeness
+## 要件の完全性
 
-- [x] No [NEEDS CLARIFICATION] markers remain
-- [x] Requirements are testable and unambiguous
-- [x] Success criteria are measurable
-- [x] Success criteria are technology-agnostic (no implementation details)
-- [x] All acceptance scenarios are defined
-- [x] Edge cases are identified
-- [x] Scope is clearly bounded
-- [x] Dependencies and assumptions identified
+- [x] [NEEDS CLARIFICATION] マーカーが残っていない
+- [x] 要件がテスト可能で、曖昧さがない
+- [x] 成功基準が測定可能である
+- [x] 成功基準が技術に依存していない（実装の詳細を含まない）
+- [x] すべての受け入れシナリオが定義されている
+- [x] エッジケースが洗い出されている
+- [x] スコープが明確に区切られている
+- [x] 依存関係と前提条件が明記されている
 
-## Feature Readiness
+## 機能の準備状況
 
-- [x] All functional requirements have clear acceptance criteria
-- [x] User scenarios cover primary flows
-- [x] Feature meets measurable outcomes defined in Success Criteria
-- [x] No implementation details leak into specification
+- [x] すべての機能要件に明確な受け入れ基準がある
+- [x] ユーザーシナリオが主要なフローを網羅している
+- [x] 機能が成功基準で定義した測定可能な成果を満たす
+- [x] 仕様に実装の詳細が漏れ込んでいない
 
-## Notes
+## メモ
 
-- Iteration 1: FR-010 referenced an HTML file line number and SC-002 referenced a seed script;
-  both were reworded to user-facing terms.
-- Iteration 2: FR-007 resolved (Q1: A, fixed 30-day threshold as a named constant);
-  User Story 3 (admin-configurable threshold) removed from scope. All items pass.
-- Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
+- 1 回目の検証: FR-010 が HTML ファイルの行番号に、SC-002 がシードスクリプトに言及していたため、
+  どちらもユーザー視点の表現に書き換えた。
+- 2 回目の検証: FR-007 を解決した（Q1: A、しきい値は名前付き定数で定義する固定値 30 日）。
+  User Story 3（管理者によるしきい値の変更）はスコープから外した。すべての項目が合格。
+- 未完了の項目がある場合は、`/speckit-clarify` または `/speckit-plan` の前に仕様を更新すること。
