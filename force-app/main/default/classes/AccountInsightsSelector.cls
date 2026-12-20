@@ -121,4 +121,128 @@ public with sharing class AccountInsightsSelector {
         }
         return result;
     }
+
+    /**
+     * @description 360° タイムライン用に、完了予定日が表示期間内（今日以前）の商談を新しい順に返す。
+     * @param accountId 対象の取引先の Id。
+     * @param periodStart 表示期間の開始日（この日を含む）。
+     * @param limitRows 取得する最大件数。
+     * @return 商談の一覧（Id、Name、フェーズの表示ラベル、CloseDate）。該当がない場合は空。
+     */
+    public static List<Opportunity> getOpportunitiesForTimeline(
+        Id accountId,
+        Date periodStart,
+        Integer limitRows
+    ) {
+        return [
+            SELECT Id, Name, toLabel(StageName), CloseDate
+            FROM Opportunity
+            WHERE
+                AccountId = :accountId
+                AND CloseDate >= :periodStart
+                AND CloseDate <= TODAY
+            WITH USER_MODE
+            ORDER BY CloseDate DESC, Name ASC
+            LIMIT :limitRows
+        ];
+    }
+
+    /**
+     * @description 360° タイムライン用に、作成日時が表示期間内のケースを新しい順に返す。
+     * @param accountId 対象の取引先の Id。
+     * @param periodStartDateTime 表示期間の開始日時（開始日の 0 時、ユーザーのタイムゾーン）。
+     * @param limitRows 取得する最大件数。
+     * @return ケースの一覧（Id、Subject、状況の表示ラベル、CreatedDate）。該当がない場合は空。
+     */
+    public static List<Case> getCasesForTimeline(
+        Id accountId,
+        Datetime periodStartDateTime,
+        Integer limitRows
+    ) {
+        return [
+            SELECT Id, Subject, toLabel(Status), CreatedDate
+            FROM Case
+            WHERE AccountId = :accountId AND CreatedDate >= :periodStartDateTime
+            WITH USER_MODE
+            ORDER BY CreatedDate DESC
+            LIMIT :limitRows
+        ];
+    }
+
+    /**
+     * @description 360° タイムライン用に、日付が表示期間内（今日以前）の記録されたメール（サブタイプが Email の ToDo）を新しい順に返す。
+     * @param accountId 対象の取引先の Id。
+     * @param periodStart 表示期間の開始日（この日を含む）。
+     * @param limitRows 取得する最大件数。
+     * @return ToDo の一覧（Id、Subject、ActivityDate）。該当がない場合は空。
+     */
+    public static List<Task> getEmailsForTimeline(
+        Id accountId,
+        Date periodStart,
+        Integer limitRows
+    ) {
+        return [
+            SELECT Id, Subject, ActivityDate
+            FROM Task
+            WHERE
+                AccountId = :accountId
+                AND TaskSubtype = 'Email'
+                AND ActivityDate >= :periodStart
+                AND ActivityDate <= TODAY
+            WITH USER_MODE
+            ORDER BY ActivityDate DESC, Subject ASC
+            LIMIT :limitRows
+        ];
+    }
+
+    /**
+     * @description 360° タイムライン用に、開始日が表示期間内（今日以前）の行動を新しい順に返す。招待者ごとの子行動は含めない。
+     * @param accountId 対象の取引先の Id。
+     * @param periodStart 表示期間の開始日（この日を含む）。
+     * @param limitRows 取得する最大件数。
+     * @return 行動の一覧（Id、Subject、ActivityDate、StartDateTime）。該当がない場合は空。
+     */
+    public static List<Event> getMeetingsForTimeline(
+        Id accountId,
+        Date periodStart,
+        Integer limitRows
+    ) {
+        return [
+            SELECT Id, Subject, ActivityDate, StartDateTime
+            FROM Event
+            WHERE
+                AccountId = :accountId
+                AND IsChild = FALSE
+                AND ActivityDate >= :periodStart
+                AND ActivityDate <= TODAY
+            WITH USER_MODE
+            ORDER BY ActivityDate DESC, StartDateTime DESC, Subject ASC
+            LIMIT :limitRows
+        ];
+    }
+
+    /**
+     * @description 360° タイムライン用に、開始日が表示期間内（今日以前）の契約を新しい順に返す。
+     * @param accountId 対象の取引先の Id。
+     * @param periodStart 表示期間の開始日（この日を含む）。
+     * @param limitRows 取得する最大件数。
+     * @return 契約の一覧（Id、ContractNumber、状況の表示ラベル、StartDate）。該当がない場合は空。
+     */
+    public static List<Contract> getContractsForTimeline(
+        Id accountId,
+        Date periodStart,
+        Integer limitRows
+    ) {
+        return [
+            SELECT Id, ContractNumber, toLabel(Status), StartDate
+            FROM Contract
+            WHERE
+                AccountId = :accountId
+                AND StartDate >= :periodStart
+                AND StartDate <= TODAY
+            WITH USER_MODE
+            ORDER BY StartDate DESC, ContractNumber ASC
+            LIMIT :limitRows
+        ];
+    }
 }
