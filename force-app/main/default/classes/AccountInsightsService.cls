@@ -1,27 +1,27 @@
 /**
- * @description Service containing the business logic for calculating Account health scores.
+ * @description 取引先ヘルススコアを算出するビジネスロジックを持つサービス。
  */
 public with sharing class AccountInsightsService {
     /**
-     * @description Yearly won revenue that earns the maximum Revenue score of 100.
+     * @description 売上スコアが最大の 100 になる年間成立売上額。
      */
     private static final Decimal REVENUE_TARGET = 100000;
     /**
-     * @description Points deducted from the Open Cases score for each open Case.
+     * @description 未完了ケース 1 件ごとに未完了ケーススコアから差し引く点数。
      */
     private static final Decimal OPEN_CASE_PENALTY = 10;
     /**
-     * @description Points deducted from the Last Activity score for each day without activity.
+     * @description 活動のない日 1 日ごとに最終活動スコアから差し引く点数。
      */
     private static final Decimal DAYS_INACTIVE_PENALTY = 2;
     /**
-     * @description Calculates the health score of the given Account.
-     * @param accountId Id of the Account to evaluate.
-     * @return AccountInsightsDTO containing the score and its contributing factors.
+     * @description 指定した取引先のヘルススコアを算出する。
+     * @param accountId 評価対象の取引先の Id。
+     * @return スコアとその構成要素（ファクター）を含む AccountInsightsDTO。
      */
     public static AccountInsightsDTO getHealthScore(Id accountId) {
         AccountInsightsDTO dto = new AccountInsightsDTO();
-        // Revenue
+        // 売上
         Decimal revenue12m = AccountInsightsSelector.getAmountPerYear(
             accountId
         );
@@ -30,12 +30,12 @@ public with sharing class AccountInsightsService {
             new Map<String, Decimal>{ 'revenue' => revenue12m },
             'revenue'
         );
-        // Open Cases
+        // 未完了ケース
         Map<String, Decimal> openCaseCounts = AccountInsightsSelector.getOpenCaseCountsByPriority(
             accountId
         );
         addFactor(dto, openCaseCounts, 'openCases');
-        // Last Activity
+        // 最終活動
         Date lastActivityDate = AccountInsightsSelector.getLastActivityDate(
             accountId
         );
@@ -45,22 +45,22 @@ public with sharing class AccountInsightsService {
                 : lastActivityDate.daysBetween(Date.today())
         };
         addFactor(dto, lastActivityDays, 'lastActivity');
-        // Win Rate
+        // 成約率
         addFactor(
             dto,
             AccountInsightsSelector.getClosedOpportunityCounts(accountId),
             'winRate'
         );
-        // Recalculate score
+        // スコアを再計算
         dto.calcScore();
         return dto;
     }
 
     /**
-     * @description Scores one factor from its input values and adds it to the DTO.
-     * @param dto DTO to add the factor to.
-     * @param values Input values for the factor (e.g. 'revenue' => amount, or Priority => open Case count).
-     * @param key Key of the factor to add ('revenue', 'openCases', 'lastActivity' or 'winRate').
+     * @description 入力値から 1 つのファクターのスコアを算出し、DTO に追加する。
+     * @param dto ファクターを追加する DTO。
+     * @param values ファクターの入力値（例: 'revenue' => 金額、または 優先度 => 未完了ケース数）。
+     * @param key 追加するファクターのキー（'revenue'、'openCases'、'lastActivity'、'winRate' のいずれか）。
      */
     private static void addFactor(
         AccountInsightsDTO dto,
@@ -72,14 +72,14 @@ public with sharing class AccountInsightsService {
                 String displayValue =
                     '$' +
                     values.get('revenue').format() +
-                    ' / Year';
+                    ' / 年';
                 Decimal score = Math.min(
                     100,
                     values.get('revenue') / REVENUE_TARGET * 100
                 );
                 dto.addFactor(
                     key, // key
-                    'Revenue', // label
+                    '売上', // label
                     score, // score
                     20, // weight
                     displayValue // displayValue
@@ -100,13 +100,13 @@ public with sharing class AccountInsightsService {
                     : 0;
                 dto.addFactor(
                     key, // key
-                    'Open Cases', // label
+                    '未完了ケース', // label
                     score, // score
                     30, // weight
                     openCaseNum +
-                        ' case (' +
+                        '件（高: ' +
                         highCaseNum +
-                        ' High)' // displayValue
+                        '件）' // displayValue
                 );
             }
             when 'lastActivity' {
@@ -120,12 +120,12 @@ public with sharing class AccountInsightsService {
                       );
                 dto.addFactor(
                     key, // key
-                    'Last Activity', // label
+                    '最終活動', // label
                     score, // score
                     20, // weight
                     lastActivityDays == null
-                        ? 'No Activity'
-                        : lastActivityDays + ' days ago' // displayValue
+                        ? '活動なし'
+                        : lastActivityDays + '日前' // displayValue
                 );
             }
             when 'winRate' {
@@ -135,11 +135,11 @@ public with sharing class AccountInsightsService {
                     ? 50
                     : (won / closed * 100).setScale(0);
                 String displayValue = closed == 0
-                    ? 'No closed opportunities'
-                    : won + ' of ' + closed + ' won';
+                    ? '完了した商談なし'
+                    : closed + '件中 ' + won + '件成立';
                 dto.addFactor(
                     key, // key
-                    'Win Rate', // label
+                    '成約率', // label
                     score, // score
                     30, // weight
                     displayValue // displayValue
@@ -147,7 +147,7 @@ public with sharing class AccountInsightsService {
             }
             when else {
                 throw new IllegalArgumentException(
-                    'Unknown factor key: ' + key
+                    '不明なファクターキー: ' + key
                 );
             }
         }

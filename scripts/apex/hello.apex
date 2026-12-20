@@ -1,10 +1,9 @@
-// Use .apex files to store anonymous Apex.
-// You can execute anonymous Apex in VS Code by selecting the
-//     apex text and running the command:
+// .apex ファイルには匿名 Apex を保存する。
+// VS Code で Apex のテキストを選択して次のコマンドを実行すると、匿名 Apex を実行できる:
 //     SFDX: Execute Anonymous Apex with Currently Selected Text
-// You can also execute the entire file by running the command:
+// 次のコマンドでファイル全体を実行することもできる:
 //     SFDX: Execute Anonymous Apex with Editor Contents
 
-string tempvar = 'Enter_your_name_here';
-System.debug('Hello World!');
-System.debug('My name is ' + tempvar);
+string tempvar = 'ここに名前を入力';
+System.debug('こんにちは、世界！');
+System.debug('私の名前は ' + tempvar);

@@ -1,54 +1,55 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+このファイルは、このリポジトリで作業する Claude Code (claude.ai/code) 向けのガイダンスです。
 
-## Project
+## プロジェクト
 
-Salesforce DX project (API 68.0, no namespace) for **Account Insights**: an LWC on the Account record page backed by Apex that computes an Account Health Score. Source lives under `force-app/main/default/`. The user communicates in Vietnamese; all code, comments and UI text are in English.
+**Account Insights** の Salesforce DX プロジェクト（API 68.0、名前空間なし）。取引先レコードページに配置する LWC と、取引先ヘルススコア（Account Health Score）を算出する Apex で構成される。ソースは `force-app/main/default/` 配下にある。ユーザーとはベトナム語でやり取りする。コメント、ApexDoc、UI テキスト、ドキュメントは日本語で書く。識別子（クラス名、メソッド名、変数名、API 名）、ファクターキー、ピックリスト値は英語（ASCII）のまま変えない。
 
-## Commands
+## コマンド
 
 ```bash
-# Deploy (default org alias `lab-org`, set locally in the git-ignored .sf/config.json)
+# デプロイ（デフォルト組織のエイリアス `lab-org` は、git 管理外の .sf/config.json でローカルに設定）
 sf project deploy start --metadata ApexClass
 sf project deploy start --metadata LightningComponentBundle:accountInsights
-sf project deploy start --dry-run --metadata ApexClass      # compile check without changing the org
+sf project deploy start --dry-run --metadata ApexClass      # 組織を変更せずにコンパイルを確認する
 
-# Single LWC Jest test
-npx sfdx-lwc-jest -- force-app/main/default/lwc/accountInsights   # single component/test file
+# LWC の Jest テストを個別に実行
+npx sfdx-lwc-jest -- force-app/main/default/lwc/accountInsights   # 単一のコンポーネント／テストファイル
 
-# Formatting
+# フォーマット
 npx prettier --check force-app/main/default/classes/<File>.cls
 
-# Static analysis (PMD rules on Apex; rule-selector has no spaces)
+# 静的解析（Apex に PMD ルールを適用。rule-selector にはスペースを入れない）
 sf code-analyzer run --target force-app/main/default/classes --rule-selector "pmd:(Security,Performance,ErrorProne)"
 
-# Run anonymous Apex / debug logs
+# 匿名 Apex の実行／デバッグログ
 sf apex run --file <file.apex>
 sf apex tail log --debug-level SFDC_DevConsole
 ```
 
-There are no Apex test classes yet; Apex is verified by dry-run deploy plus anonymous Apex that calls `AccountInsightsService.getHealthScore(accountId)` and prints the factors.
+Apex テストクラスはまだない。Apex は、dry-run デプロイと、`AccountInsightsService.getHealthScore(accountId)` を呼び出してファクターを出力する匿名 Apex で検証する。
 
-## Architecture
+## アーキテクチャ
 
-Layered Apex, with SOQL only in the Selector:
+Apex はレイヤー構成で、SOQL は Selector にのみ書く。
 
-- `AccountInsightsService.getHealthScore` calls the Selector once per factor and passes each result as a `Map<String, Decimal>` to the private `addFactor(dto, values, key)`. `addFactor` is a `switch on key` (`revenue`, `openCases`, `lastActivity`, `winRate`; `when else` throws). Each branch computes a 0–100 score, a weight, and a `displayValue` string. Scoring constants (`REVENUE_TARGET`, `OPEN_CASE_PENALTY`, `DAYS_INACTIVE_PENALTY`) are `private static final` at the top of the class. Finally it calls `dto.calcScore()`.
-- `AccountInsightsSelector` holds static query methods. All of them use `WITH USER_MODE` (required by PMD `ApexCRUDViolation`), use `LAST_N_DAYS:365` for "last 12 months" (not `LAST_N_YEARS:1`, which is about 2 years with `>=`), and return non-null values (0 or empty/pre-filled maps). `Task.ActivityDate` does not support `MAX()`; use `Account.LastActivityDate`.
-- `AccountInsightsDTO` factor weights are percentages that should sum to 100; `calcScore()` sums `weight / 100 * score`.
+- `AccountInsightsService.getHealthScore` はファクターごとに Selector を 1 回呼び出し、その結果を `Map<String, Decimal>` として private の `addFactor(dto, values, key)` に渡す。`addFactor` は `switch on key`（`revenue`、`openCases`、`lastActivity`、`winRate`。`when else` は例外をスローする）。各分岐で 0〜100 のスコア、重み、`displayValue` 文字列を算出する。スコアリング定数（`REVENUE_TARGET`、`OPEN_CASE_PENALTY`、`DAYS_INACTIVE_PENALTY`）はクラス先頭の `private static final`。最後に `dto.calcScore()` を呼び出す。
+- `AccountInsightsSelector` は static のクエリメソッドを持つ。すべて `WITH USER_MODE` を使い（PMD `ApexCRUDViolation` で必須）、「過去 12 か月」には `LAST_N_DAYS:365` を使う（`LAST_N_YEARS:1` は `>=` と組み合わせると約 2 年になるため使わない）。戻り値は null にしない（0、または空／初期値入りのマップ）。`Task.ActivityDate` は `MAX()` に対応していないため、`Account.LastActivityDate` を使う。
+- `AccountInsightsDTO` のファクターの重みは合計 100 になるパーセント値。`calcScore()` は `weight / 100 * score` を合計する。
 
 LWC `accountInsights`:
 
-- UI state getters use `this.health?.` optional chaining, because the wire value is undefined in Jest.
-- The helptext shows `${label} ${weight}%`, so weights must stay as percentages.
-- The HTML contains the Health Score section plus plain-text `<p>` placeholders for planned features (cold account alert, timeline, Sales/Customer Service/Utilities cards). Replace only the placeholder you are implementing.
+- UI の状態を返す getter は `this.health?.` のオプショナルチェーンを使う。Jest では wire の値が undefined になるため。
+- ヘルプテキストは `${label} ${weight}%` を表示するので、重みはパーセント値のままにする。
+- HTML にはヘルススコアのセクションと、予定機能（休眠取引先アラート、タイムライン、営業／カスタマーサービス／ユーティリティのカード）のプレーンテキストの `<p>` プレースホルダーが含まれる。実装する機能のプレースホルダーだけを置き換える。
 
-## Conventions and tooling
+## 規約とツール
 
-- LWC HTML is excluded from Prettier and is kept unwrapped (long lines).
-- The pre-commit Prettier step fails on Apex syntax errors, so run a dry-run deploy before committing Apex.
-- Every public or private Apex member gets ApexDoc (`@description`, `@param`, `@return`).
-- PMD flags empty blocks (`EmptyStatementBlock`): don't add empty constructors or empty `when else` branches.
-- `code-analyzer.yml`: the flow engine is disabled (it needs Python 3.10+); ESLint uses `eslint.config.js`.
-- PRs target `master`; `@claude` mentions on GitHub trigger Claude via `.github/workflows/claude.yml`.
+- LWC の HTML は Prettier の対象外で、折り返さない（長い行のまま）。
+- pre-commit の Prettier ステップは Apex の構文エラーで失敗するため、Apex をコミットする前に dry-run デプロイを実行する。
+- public／private を問わず、すべての Apex メンバーに ApexDoc（`@description`、`@param`、`@return`）を付ける。ApexDoc のタグ名は英語のまま、説明文は日本語で書く。
+- PMD は空のブロックを検出する（`EmptyStatementBlock`）。空のコンストラクタや空の `when else` 分岐を追加しない。
+- `code-analyzer.yml`: flow エンジンは無効（Python 3.10 以上が必要なため）。ESLint は `eslint.config.js` を使う。
+- PR は `master` 向けに作成する。GitHub で `@claude` とメンションすると `.github/workflows/claude.yml` 経由で Claude が起動する。
+- Spec Kit のスキルとテンプレート（`.claude/skills/speckit-*`、`.specify/templates`、`.specify/scripts`）は英語のまま残す。スクリプトが英語の見出しを読み取り、Spec Kit の更新で上書きされるため。

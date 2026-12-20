@@ -11,7 +11,7 @@ export default class AccountInsights extends LightningElement {
     health;
 
     handleRetry() {
-        //TODO
+        // TODO: 再試行を実装する
     }
 
     get isLoading() {
@@ -31,12 +31,12 @@ export default class AccountInsights extends LightningElement {
     }
 
     get errorMessage() {
-        // Apex errors carry the message in body.message, JS errors in message
+        // Apex のエラーは body.message に、JS のエラーは message にメッセージを持つ
         const error = this.health?.error;
         return (
             error?.body?.message ??
             error?.message ??
-            "An unknown error occurred."
+            "不明なエラーが発生しました。"
         );
     }
 
@@ -49,9 +49,9 @@ export default class AccountInsights extends LightningElement {
     }
 
     get statusLabel() {
-        if (this.score >= HEALTHY_THRESHOLD) return "Healthy";
-        if (this.score >= AT_RISK_THRESHOLD) return "Needs Attention";
-        return "At Risk";
+        if (this.score >= HEALTHY_THRESHOLD) return "良好";
+        if (this.score >= AT_RISK_THRESHOLD) return "要注意";
+        return "リスクあり";
     }
 
     get statusBadgeClass() {
@@ -67,15 +67,15 @@ export default class AccountInsights extends LightningElement {
     }
 
     get scoreAriaLabel() {
-        return `Health score ${this.score} out of 100, ${this.statusLabel}`;
+        return `ヘルススコア ${this.score} / 100、${this.statusLabel}`;
     }
 
     get weightsHelpText() {
         return (
-            "Overall score (0–100) is a weighted average of: " +
+            "総合スコア（0〜100）は次の加重平均です: " +
             this.health.data.factors
                 .map((f) => `${f.label} ${f.weight}%`)
-                .join(", ")
+                .join("、")
         );
     }
 
@@ -85,7 +85,7 @@ export default class AccountInsights extends LightningElement {
         return factors.map((f) => ({
             ...f,
             isWeakest: f.score === minScore,
-            ariaLabel: `${f.label}: ${f.score} out of 100`
+            ariaLabel: `${f.label}: ${f.score} / 100`
         }));
     }
 }

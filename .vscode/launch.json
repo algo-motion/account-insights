@@ -1,7 +1,7 @@
 {
-  // Use IntelliSense to learn about possible attributes.
-  // Hover to view descriptions of existing attributes.
-  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+  // IntelliSense で利用可能な属性を確認できます。
+  // 既存の属性の説明はホバーで表示されます。
+  // 詳細は次を参照してください: https://go.microsoft.com/fwlink/?linkid=830387
   "version": "0.2.0",
   "configurations": [
     {

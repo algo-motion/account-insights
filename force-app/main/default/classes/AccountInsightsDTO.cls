@@ -1,24 +1,24 @@
 /**
- * @description Data transfer object holding an Account health score and its factors.
+ * @description 取引先のヘルススコアとそのファクターを保持するデータ転送オブジェクト。
  */
 public with sharing class AccountInsightsDTO {
     /**
-     * @description Overall health score.
+     * @description 総合ヘルススコア。
      */
     @AuraEnabled
     public Decimal score { get; set; }
     /**
-     * @description Time at which the score was calculated.
+     * @description スコアを算出した日時。
      */
     @AuraEnabled
     public Datetime calculatedAt { get; set; }
     /**
-     * @description Factors contributing to the score.
+     * @description スコアを構成するファクター。
      */
     @AuraEnabled
     public List<Factor> factors { get; set; }
     /**
-     * @description Creates an empty DTO with score 0 and the current timestamp.
+     * @description スコア 0、現在日時で空の DTO を生成する。
      */
     public AccountInsightsDTO() {
         this.score = 0;
@@ -27,12 +27,12 @@ public with sharing class AccountInsightsDTO {
     }
 
     /**
-     * @description Adds a factor to the score breakdown.
-     * @param key Unique key of the factor.
-     * @param label Human-readable label of the factor.
-     * @param score Score of the factor.
-     * @param weight Weight of the factor in the overall score.
-     * @param displayValue Value shown to the user for the factor.
+     * @description スコアの内訳にファクターを追加する。
+     * @param key ファクターの一意キー。
+     * @param label ファクターの表示ラベル。
+     * @param score ファクターのスコア。
+     * @param weight 総合スコアにおけるファクターの重み。
+     * @param displayValue ユーザーに表示するファクターの値。
      */
     public void addFactor(
         String key,
@@ -45,8 +45,8 @@ public with sharing class AccountInsightsDTO {
     }
 
     /**
-     * @description Adds the weighted score of every factor to the overall score
-     * (sum of weight / 100 × factor score). Call once after all factors are added.
+     * @description 各ファクターの重み付きスコアを総合スコアに加算する
+     * （weight / 100 × ファクタースコア の合計）。すべてのファクターを追加した後に一度だけ呼び出す。
      */
     public void calcScore() {
         for (Factor f : this.factors) {
@@ -55,31 +55,31 @@ public with sharing class AccountInsightsDTO {
     }
 
     /**
-     * @description A single factor contributing to the health score.
+     * @description ヘルススコアを構成する単一のファクター。
      */
     public class Factor {
         /**
-         * @description Unique key of the factor.
+         * @description ファクターの一意キー。
          */
         @AuraEnabled
         public String key { get; set; }
         /**
-         * @description Human-readable label of the factor.
+         * @description ファクターの表示ラベル。
          */
         @AuraEnabled
         public String label { get; set; }
         /**
-         * @description Score of the factor.
+         * @description ファクターのスコア。
          */
         @AuraEnabled
         public Decimal score { get; set; }
         /**
-         * @description Weight of the factor in the overall score.
+         * @description 総合スコアにおけるファクターの重み。
          */
         @AuraEnabled
         public Decimal weight { get; set; }
         /**
-         * @description Value shown to the user for the factor.
+         * @description ユーザーに表示するファクターの値。
          */
         @AuraEnabled
         public String displayValue { get; set; }

@@ -2,7 +2,7 @@
 <LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>68.0</apiVersion>
     <isExposed>true</isExposed>
-    <masterLabel>Account Insights</masterLabel>
+    <masterLabel>アカウントインサイト</masterLabel>
     <targets>
         <target>lightning__RecordPage</target>
     </targets>

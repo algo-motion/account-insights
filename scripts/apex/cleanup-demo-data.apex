@@ -1,5 +1,5 @@
-// Delete all demo data created by seed-demo-data.apex (Accounts tagged AccountNumber 'DEMO-xxxx').
-// Run: sf apex run --file scripts/apex/cleanup-demo-data.apex
+// seed-demo-data.apex で作成したデモデータ（AccountNumber が 'DEMO-xxxx' の取引先）をすべて削除する。
+// 実行: sf apex run --file scripts/apex/cleanup-demo-data.apex
 
 Set<Id> accountIds = new Map<Id, Account>(
     [SELECT Id FROM Account WHERE AccountNumber LIKE 'DEMO-%']
@@ -18,11 +18,11 @@ delete opportunities;
 delete contacts;
 delete [SELECT Id FROM Account WHERE Id IN :accountIds];
 
-// Print log
-System.debug(LoggingLevel.ERROR, 'Demo data deleted: '
-    + accountIds.size() + ' Accounts, '
-    + contacts.size() + ' Contacts, '
-    + opportunities.size() + ' Opportunities, '
-    + cases.size() + ' Cases, '
-    + tasks.size() + ' Tasks, '
-    + events.size() + ' Events');
+// ログを出力
+System.debug(LoggingLevel.ERROR, 'デモデータを削除しました: '
+    + accountIds.size() + ' 件の取引先、'
+    + contacts.size() + ' 件の取引先責任者、'
+    + opportunities.size() + ' 件の商談、'
+    + cases.size() + ' 件のケース、'
+    + tasks.size() + ' 件の ToDo、'
+    + events.size() + ' 件の行動');
