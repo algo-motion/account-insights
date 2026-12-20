@@ -53,4 +53,9 @@ LWC `accountInsights`:
 - PMD は空のブロックを検出する（`EmptyStatementBlock`）。空のコンストラクタや空の `when else` 分岐を追加しない。
 - `code-analyzer.yml`: flow エンジンは無効（Python 3.10 以上が必要なため）。ESLint は `eslint.config.js` を使う。
 - PR は `master` 向けに作成する。GitHub で `@claude` とメンションすると `.github/workflows/claude.yml` 経由で Claude が起動する。
-- Spec Kit のスキルとテンプレート（`.claude/skills/speckit-*`、`.specify/templates`、`.specify/scripts`）は英語のまま残す。スクリプトが英語の見出しを読み取り、Spec Kit の更新で上書きされるため。
+- Spec Kit のスキル、コアテンプレート、スクリプト（`.claude/skills/speckit-*`、`.specify/templates/*.md`、`.specify/scripts`）は英語のまま残し、編集しない。Spec Kit の更新で上書きされるため。
+- 仕様書は日本の SI 文書の書式に合わせ、`.specify/templates/overrides/` のプロジェクト独自テンプレートで定義している（コアテンプレートより優先され、Spec Kit の更新でも上書きされない）。見出しはすべて日本語。
+    - `spec-template.md` = 要件定義書（文書情報の表、改訂履歴、1. 概要 〜 9. 用語集）、`plan-template.md` = 基本設計書（1. システム概要・方式設計 〜 10. 非機能要件への対応方針）、`tasks-template.md` = WBS・作業一覧（記法、工程別サマリ、1. 環境構築 〜 7. 仕上げ、依存関係、要件トレーサビリティ、リスク・課題）。
+    - `/speckit-*` スキルの英語のセクション名は次の章として読み替える: User Scenarios & Testing／User Stories → 要件定義書 2.3、Functional Requirements → 3.1、Edge Cases → 3.2、Key Entities → 3.3、Success Criteria → 1.4、Assumptions → 7.1、Summary → 基本設計書 1.1、Technical Context → 1.3、Constitution Check → 1.5、Complexity Tracking → 1.6、Project Structure → 1.7。対応表は各テンプレート冒頭のコメントにもある。
+    - `/speckit-tasks` はタスクをユーザーストーリー別ではなく工程別（1. 環境構築 〜 7. 仕上げ）にまとめ、ラベルは `[US1]` ではなく要件 ID（`[FR-xxx]`／`[NFR-xxx]`）を付ける。スキルの「ユーザーストーリー別に整理する」指示よりテンプレートを優先する。タスク行の書式 `- [ ] T001 [P] [FR-001] タスク名 — 成果物: パス / 工数: 0.5人日` は変えない（`/speckit-implement` が `- [ ] T###` の行を読み取る）。要件定義書のユーザーストーリー（優先度付き）は受入シナリオとして引き続き書く。
+    - `/speckit-clarify` は `## Clarifications`、`/speckit-converge` は `## Phase N: Convergence` を英語の見出しで追記する（スキル側の仕様）。追記後に日本語の見出しへ直してよい。
