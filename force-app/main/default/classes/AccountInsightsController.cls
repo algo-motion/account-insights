@@ -29,4 +29,22 @@ public with sharing class AccountInsightsController {
             throw new AuraHandledException(e.getMessage());
         }
     }
+
+    /**
+     * @description 指定した取引先の 360° タイムラインを返す。
+     * @param accountId 対象の取引先の Id。
+     * @param types 表示する種類キーの一覧（'opportunity'、'case'、'email'、'meeting'、'contract'）。
+     * @return 新しい順の項目（最大 50 件）と、さらに古い項目があるかどうかを含む AccountTimelineDTO。
+     */
+    @AuraEnabled(cacheable=true)
+    public static AccountTimelineDTO getTimeline(
+        Id accountId,
+        List<String> types
+    ) {
+        try {
+            return AccountInsightsService.getTimeline(accountId, types);
+        } catch (Exception e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
 }

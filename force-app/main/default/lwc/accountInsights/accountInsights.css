@@ -2,3 +2,8 @@
 .health-score__placeholder {
     min-height: 8rem;
 }
+
+/* タイムラインの読み込み中に領域の高さを確保する */
+.timeline__placeholder {
+    min-height: 4rem;
+}

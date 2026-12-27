@@ -1,4 +1,4 @@
-// デモデータを投入する: 約 200 件の取引先と、取引先責任者・商談・ケース・ToDo・行動。
+// デモデータを投入する: 約 200 件の取引先と、取引先責任者・商談・ケース・ToDo・行動・契約。
 // デモ取引先には AccountNumber 'DEMO-xxxx' を付ける（Description はロングテキストエリアで
 // SOQL の検索条件に使えないため）。
 // 実行:   sf apex run --file scripts/apex/seed-demo-data.apex
@@ -249,10 +249,13 @@ void seed(Integer accountCount) {
         Integer taskCount = randInt(1, 8);
         for (Integer t = 0; t < taskCount; t++) {
             Date activityDate = randDate(-90, 30);
+            String subject = pick(taskSubjects);
             tasks.add(new Task(
                 WhatId = acc.Id,
                 WhoId = accContacts[randInt(0, accContacts.size() - 1)].Id,
-                Subject = pick(taskSubjects),
+                Subject = subject,
+                // 件名が「Email」の ToDo は記録されたメールとして作成する（360° タイムラインの「メール」）
+                TaskSubtype = subject == 'Email' ? 'Email' : 'Task',
                 ActivityDate = activityDate,
                 Status = activityDate < Date.today()
                     ? (Math.random() < 0.8 ? 'Completed' : 'Not Started')
@@ -275,13 +278,29 @@ void seed(Integer accountCount) {
     Database.insert(tasks, dmlOptions);
     Database.insert(events, dmlOptions);
 
+    // 契約: 約半数の取引先に 1 件（ドラフト、契約期間 12 か月）。開始日は過去 400 日〜未来 60 日に散らし、
+    // 360° タイムラインの表示期間（過去 365 日）と将来の項目を表示しないことを確認できるようにする
+    List<Contract> contracts = new List<Contract>();
+    for (Account acc : accounts) {
+        if (Math.random() < 0.5) {
+            contracts.add(new Contract(
+                AccountId = acc.Id,
+                Status = 'Draft',
+                StartDate = randDate(-400, 60),
+                ContractTerm = 12
+            ));
+        }
+    }
+    Database.insert(contracts, dmlOptions);
+
     System.debug(LoggingLevel.ERROR, 'デモデータを作成しました: '
         + accounts.size() + ' 件の取引先、'
         + contacts.size() + ' 件の取引先責任者、'
         + opportunities.size() + ' 件の商談、'
         + cases.size() + ' 件のケース、'
         + tasks.size() + ' 件の ToDo、'
-        + events.size() + ' 件の行動');
+        + events.size() + ' 件の行動、'
+        + contracts.size() + ' 件の契約');
 }
 
 Integer existing = [SELECT COUNT() FROM Account WHERE AccountNumber LIKE 'DEMO-%'];

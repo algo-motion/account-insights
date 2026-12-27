@@ -28,7 +28,7 @@ sf apex run --file <file.apex>
 sf apex tail log --debug-level SFDC_DevConsole
 ```
 
-Apex のテストは `AccountInsightsServiceTest`（休眠判定と `getHealthScore` の最小限のテスト）にある。`sf apex run test --class-names AccountInsightsServiceTest --code-coverage --result-format human --wait 10` で実行する（組織へのデプロイが必要）。ヘルススコアのロジックは、匿名 Apex で `AccountInsightsService.getHealthScore(accountId)` を呼び出してファクターを出力して確認することもできる。
+Apex のテストは `AccountInsightsServiceTest`（休眠判定と `getHealthScore` の最小限のテスト）と `AccountInsightsTimelineTest`（360° タイムライン）にある。`sf apex run test --class-names AccountInsightsServiceTest --class-names AccountInsightsTimelineTest --code-coverage --result-format human --wait 10` で実行する（組織へのデプロイが必要）。ヘルススコアのロジックは、匿名 Apex で `AccountInsightsService.getHealthScore(accountId)` を呼び出してファクターを出力して確認することもできる。
 
 ## アーキテクチャ
 
@@ -38,12 +38,17 @@ Apex はレイヤー構成で、SOQL は Selector にのみ書く。
 - `AccountInsightsSelector` は static のクエリメソッドを持つ。すべて `WITH USER_MODE` を使い（PMD `ApexCRUDViolation` で必須）、「過去 12 か月」には `LAST_N_DAYS:365` を使う（`LAST_N_YEARS:1` は `>=` と組み合わせると約 2 年になるため使わない）。戻り値は null にしない（0、または空／初期値入りのマップ）。`Task.ActivityDate` は `MAX()` に対応していないため、`Account.LastActivityDate` を使う。
 - `AccountInsightsDTO` のファクターの重みは合計 100 になるパーセント値。`calcScore()` は `weight / 100 * score` を合計する。
 - 休眠取引先アラートは `getDormancyStatus`（Controller → Service → Selector）が `AccountDormancyDTO` を返す。ヘルススコアとは別のメソッド・DTO・`@wire` なので、片方のエラーがもう片方に影響しない。Selector の `getLatestActivityDates` は、完了済みで日付のある `Task`（記録されたメールを含む）と今日以前の `Event` の最新日付を `WITH USER_MODE` で取得する。`Account.LastActivityDate` は閲覧ユーザーが参照できない活動や将来の行動も反映するため、ここでは使わない。しきい値は Service の `DORMANT_THRESHOLD_DAYS`（30 日、ちょうど 30 日は休眠ではない）で、LWC は DTO の `thresholdDays` を表示する。
+- 360° タイムラインは `getTimeline(accountId, types)`（Controller → Service → Selector）が `AccountTimelineDTO`（`items` と `hasMore`、項目は内部クラス `Item`）を返す。これも別の `@wire`。種類キーは `opportunity`／`case`／`email`／`meeting`／`contract` で、未知のキーは `IllegalArgumentException`。代表日は 商談 = `CloseDate`、ケース = `CreatedDate`、メール = `TaskSubtype = 'Email'` の ToDo の `ActivityDate`、会議 = 子行動を除く `Event.ActivityDate`、契約 = `StartDate`。契約の件名は「契約 {ContractNumber}」（開発組織では `Contract.Name` に項目の参照権限がないため使わない）。
+    - Selector の `get*ForTimeline` は種類ごとに `TIMELINE_MAX_ITEMS + 1` 件を取得し、Service が結合・並べ替え（日付の降順 → 時刻ありを時刻の降順で先に → 種類の順 → 件名の昇順、private の `Comparator`）・上限での切り詰めを行う。
+    - 表示期間は Service の `TIMELINE_PERIOD_DAYS`（365）から計算した開始日をバインドする（5 本のクエリで期間を 1 か所にまとめるため。範囲は `LAST_N_DAYS:365` と同じ。基本設計書 1.6 の憲章からの逸脱）。上限は `TIMELINE_MAX_ITEMS`（50）。
+    - Service は種類ごとにオブジェクトと、クエリが読み取る項目（`TIMELINE_TYPE_FIELDS`）の参照権限を確認し、1 つでも参照できない種類はクエリせずに除外する（`WITH USER_MODE` の例外で全体がエラーになるのを防ぐ）。Selector に取得項目を追加したら `TIMELINE_TYPE_FIELDS` も更新する。
 
 LWC `accountInsights`:
 
 - UI の状態を返す getter は `this.health?.` のオプショナルチェーンを使う。Jest では wire の値が undefined になるため。
 - ヘルプテキストは `${label} ${weight}%` を表示するので、重みはパーセント値のままにする。
-- HTML にはヘルススコアのセクションと、予定機能（タイムライン、営業／カスタマーサービス／ユーティリティのカード）のプレーンテキストの `<p>` プレースホルダーが含まれる（休眠取引先アラートは実装済み）。実装する機能のプレースホルダーだけを置き換える。
+- HTML にはヘルススコアのセクションと、予定機能（営業／カスタマーサービス／ユーティリティのカード）のプレーンテキストの `<p>` プレースホルダーが含まれる（休眠取引先アラートと 360° タイムラインは実装済み）。実装する機能のプレースホルダーだけを置き換える。
+- クラスは `NavigationMixin(LightningElement)`。タイムラインの件名は `/lightning/r/{recordId}/view` のリンクで、クリック時は `NavigationMixin.Navigate` で遷移する。種類が 1 つも選択されていないときは wire の `accountId` を undefined にして Apex を呼ばない。Jest では `lightning/navigation` を `jest.mock` で差し替えて遷移を検証し、wire のパラメータは `await` 後に `getLastConfig()` で確認する。
 
 ## 規約とツール
 
