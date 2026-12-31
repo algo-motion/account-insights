@@ -3,6 +3,7 @@ import { NavigationMixin } from "lightning/navigation";
 import getHealthScore from "@salesforce/apex/AccountInsightsController.getHealthScore";
 import getDormancyStatus from "@salesforce/apex/AccountInsightsController.getDormancyStatus";
 import getTimeline from "@salesforce/apex/AccountInsightsController.getTimeline";
+import getPipeline from "@salesforce/apex/AccountInsightsController.getPipeline";
 
 const HEALTHY_THRESHOLD = 70;
 const AT_RISK_THRESHOLD = 40;
@@ -34,6 +35,18 @@ function toErrorMessage(error) {
     );
 }
 
+/**
+ * 商談の一覧に、レコードページへのリンク URL を付け加える。
+ * @param {object[]} opps Apex から受け取った商談の一覧
+ * @returns {object[]} url を付け加えた商談の一覧
+ */
+function withRecordUrl(opps) {
+    return (opps ?? []).map((opp) => ({
+        ...opp,
+        url: `/lightning/r/${opp.recordId}/view`
+    }));
+}
+
 export default class AccountInsights extends NavigationMixin(LightningElement) {
     @api recordId;
 
@@ -52,6 +65,85 @@ export default class AccountInsights extends NavigationMixin(LightningElement) {
         types: "$selectedTimelineTypes"
     })
     timeline;
+
+    @wire(getPipeline, { accountId: "$recordId" })
+    pipeline;
+
+    get isPipelineLoading() {
+        return !this.pipeline?.data && !this.pipeline?.error;
+    }
+
+    get hasPipelineError() {
+        return !!this.pipeline?.error;
+    }
+
+    get pipelineErrorMessage() {
+        return toErrorMessage(this.pipeline?.error);
+    }
+
+    get isPipelineEmpty() {
+        return this.pipeline?.data?.openCount === 0;
+    }
+
+    get hasPipelineData() {
+        return this.pipeline?.data?.openCount > 0;
+    }
+
+    get pipelineTotalAmount() {
+        return this.pipeline?.data?.totalAmount;
+    }
+
+    get pipelineOpenCount() {
+        return this.pipeline?.data?.openCount;
+    }
+
+    get closingSoonDays() {
+        return this.pipeline?.data?.closingSoonDays;
+    }
+
+    get pipelineStages() {
+        const total = this.pipeline?.data?.totalAmount ?? 0;
+        return (this.pipeline?.data?.stages ?? []).map((stage) => ({
+            ...stage,
+            // 合計金額に占めるフェーズの金額の割合（進捗バーの値）
+            percent:
+                total > 0 ? Math.round(((stage.amount ?? 0) / total) * 100) : 0,
+            ariaLabel: `${stage.label}: ${stage.count} 件`
+        }));
+    }
+
+    get overdueOpps() {
+        return withRecordUrl(this.pipeline?.data?.overdue);
+    }
+
+    get closingSoonOpps() {
+        return withRecordUrl(this.pipeline?.data?.closingSoon);
+    }
+
+    get hasOverdue() {
+        return this.overdueOpps.length > 0;
+    }
+
+    get hasClosingSoon() {
+        return this.closingSoonOpps.length > 0;
+    }
+
+    get overdueCount() {
+        return this.pipeline?.data?.overdueCount ?? 0;
+    }
+
+    get closingSoonCount() {
+        return this.pipeline?.data?.closingSoonCount ?? 0;
+    }
+
+    // 一覧に表示しきれない件数（0 のときは「ほか N 件」を表示しない）
+    get overdueMoreCount() {
+        return Math.max(this.overdueCount - this.overdueOpps.length, 0);
+    }
+
+    get closingSoonMoreCount() {
+        return Math.max(this.closingSoonCount - this.closingSoonOpps.length, 0);
+    }
 
     get timelineAccountId() {
         return this.selectedTimelineTypes.length > 0
@@ -125,7 +217,8 @@ export default class AccountInsights extends NavigationMixin(LightningElement) {
         this.selectedTimelineTypes = event.detail.value;
     }
 
-    handleTimelineItemClick(event) {
+    // タイムラインの件名とパイプラインの商談名で共通に使う
+    handleRecordLinkClick(event) {
         // 標準のリンク遷移の代わりに、Lightning のレコードページへ遷移する
         event.preventDefault();
         this[NavigationMixin.Navigate]({

@@ -28,7 +28,7 @@ sf apex run --file <file.apex>
 sf apex tail log --debug-level SFDC_DevConsole
 ```
 
-Apex のテストは `AccountInsightsServiceTest`（休眠判定と `getHealthScore` の最小限のテスト）と `AccountInsightsTimelineTest`（360° タイムライン）にある。`sf apex run test --class-names AccountInsightsServiceTest --class-names AccountInsightsTimelineTest --code-coverage --result-format human --wait 10` で実行する（組織へのデプロイが必要）。ヘルススコアのロジックは、匿名 Apex で `AccountInsightsService.getHealthScore(accountId)` を呼び出してファクターを出力して確認することもできる。
+Apex のテストは `AccountInsightsServiceTest`（休眠判定と `getHealthScore` の最小限のテスト）、`AccountInsightsTimelineTest`（360° タイムライン）、`AccountInsightsPipelineTest`（パイプライン）にある。`sf apex run test --class-names AccountInsightsServiceTest --class-names AccountInsightsTimelineTest --class-names AccountInsightsPipelineTest --code-coverage --result-format human --wait 10` で実行する（組織へのデプロイが必要）。ヘルススコアのロジックは、匿名 Apex で `AccountInsightsService.getHealthScore(accountId)` を呼び出してファクターを出力して確認することもできる。
 
 ## アーキテクチャ
 
@@ -42,6 +42,7 @@ Apex はレイヤー構成で、SOQL は Selector にのみ書く。
     - Selector の `get*ForTimeline` は種類ごとに `TIMELINE_MAX_ITEMS + 1` 件を取得し、Service が結合・並べ替え（日付の降順 → 時刻ありを時刻の降順で先に → 種類の順 → 件名の昇順、private の `Comparator`）・上限での切り詰めを行う。
     - 表示期間は Service の `TIMELINE_PERIOD_DAYS`（365）から計算した開始日をバインドする（5 本のクエリで期間を 1 か所にまとめるため。範囲は `LAST_N_DAYS:365` と同じ。基本設計書 1.6 の憲章からの逸脱）。上限は `TIMELINE_MAX_ITEMS`（50）。
     - Service は種類ごとにオブジェクトと、クエリが読み取る項目（`TIMELINE_TYPE_FIELDS`）の参照権限を確認し、1 つでも参照できない種類はクエリせずに除外する（`WITH USER_MODE` の例外で全体がエラーになるのを防ぐ）。Selector に取得項目を追加したら `TIMELINE_TYPE_FIELDS` も更新する。
+- パイプラインは `getPipeline(accountId)`（Controller → Service → Selector）が `AccountPipelineDTO` を返す。これも別の `@wire`。未完了の商談を 1 本のクエリで完了予定日の昇順に取得し、Service が集計する。期限切れは完了予定日が今日より前、間もなく完了予定は今日から `CLOSING_SOON_DAYS`（30）日以内。各一覧は `PIPELINE_MAX_OPPS`（5）件までで、総件数は `overdueCount`／`closingSoonCount` で返す（LWC の「ほか N 件」に使う）。フェーズの順とラベルは `StageName` の選択リストから取得する。
 
 LWC `accountInsights`:
 

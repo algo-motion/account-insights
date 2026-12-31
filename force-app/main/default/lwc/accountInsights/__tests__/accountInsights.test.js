@@ -2,6 +2,7 @@ import { createElement } from "@lwc/engine-dom";
 import AccountInsights from "c/accountInsights";
 import getDormancyStatus from "@salesforce/apex/AccountInsightsController.getDormancyStatus";
 import getTimeline from "@salesforce/apex/AccountInsightsController.getTimeline";
+import getPipeline from "@salesforce/apex/AccountInsightsController.getPipeline";
 
 // Apex の wire をテスト用アダプタに差し替え、emit／error でデータを流し込めるようにする
 jest.mock(
@@ -27,6 +28,17 @@ jest.mock(
 
 jest.mock(
     "@salesforce/apex/AccountInsightsController.getTimeline",
+    () => {
+        const {
+            createApexTestWireAdapter
+        } = require("@salesforce/sfdx-lwc-jest");
+        return { default: createApexTestWireAdapter(jest.fn()) };
+    },
+    { virtual: true }
+);
+
+jest.mock(
+    "@salesforce/apex/AccountInsightsController.getPipeline",
     () => {
         const {
             createApexTestWireAdapter
@@ -401,6 +413,214 @@ describe("c-account-insights 360° タイムライン", () => {
             type: "standard__recordPage",
             attributes: {
                 recordId: "500000000000001AAA",
+                actionName: "view"
+            }
+        });
+    });
+});
+
+const PIPELINE = {
+    totalAmount: 1000000,
+    openCount: 4,
+    closingSoonDays: 30,
+    stages: [
+        {
+            stageName: "Prospecting",
+            label: "見込み",
+            count: 1,
+            amount: 250000
+        },
+        {
+            stageName: "Negotiation/Review",
+            label: "交渉/レビュー",
+            count: 3,
+            amount: 750000
+        }
+    ],
+    overdue: [
+        {
+            recordId: "006000000000011AAA",
+            name: "Apex Energy JSC - Renewal",
+            amount: 300000,
+            closeDate: "2026-12-01",
+            stageLabel: "交渉/レビュー",
+            days: 26
+        }
+    ],
+    overdueCount: 3,
+    closingSoon: [
+        {
+            recordId: "006000000000012AAA",
+            name: "Apex Energy JSC - Analytics",
+            amount: 250000,
+            closeDate: "2027-01-10",
+            stageLabel: "見込み",
+            days: 14
+        }
+    ],
+    closingSoonCount: 1
+};
+
+describe("c-account-insights パイプライン", () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+        jest.clearAllMocks();
+    });
+
+    /**
+     * パイプラインの要素を data-id で取得する。
+     * @param {HTMLElement} element コンポーネント
+     * @param {string} id data-id の値
+     * @returns {Element} 見つかった要素（なければ null）
+     */
+    function query(element, id) {
+        return element.shadowRoot.querySelector(`[data-id="${id}"]`);
+    }
+
+    /**
+     * パイプラインの要素を data-id ですべて取得する。
+     * @param {HTMLElement} element コンポーネント
+     * @param {string} id data-id の値
+     * @returns {NodeList} 見つかった要素の一覧
+     */
+    function queryAll(element, id) {
+        return element.shadowRoot.querySelectorAll(`[data-id="${id}"]`);
+    }
+
+    it("取引先 Id で取得し、読み込み中はスピナーを表示する", async () => {
+        const element = createComponent();
+        await flushPromises();
+
+        expect(getPipeline.getLastConfig()).toEqual({
+            accountId: "001000000000001AAA"
+        });
+        expect(query(element, "pipeline-spinner")).not.toBeNull();
+        expect(query(element, "pipeline-total")).toBeNull();
+    });
+
+    it("取得に失敗した場合はパイプラインにだけエラーを表示する", async () => {
+        const element = createComponent();
+        getPipeline.error({ message: "商談を参照する権限がありません。" });
+        getDormancyStatus.emit(DORMANT_NO_CONTACT);
+        await flushPromises();
+
+        const error = query(element, "pipeline-error");
+        expect(error).not.toBeNull();
+        expect(error.textContent).toContain("商談を参照する権限がありません。");
+        expect(query(element, "pipeline-spinner")).toBeNull();
+        expect(query(element, "dormancy-alert")).not.toBeNull();
+    });
+
+    it("未完了の商談がない場合は「未完了の商談はありません」を表示する", async () => {
+        const element = createComponent();
+        getPipeline.emit({
+            ...PIPELINE,
+            totalAmount: 0,
+            openCount: 0,
+            stages: [],
+            overdue: [],
+            overdueCount: 0,
+            closingSoon: [],
+            closingSoonCount: 0
+        });
+        await flushPromises();
+
+        expect(query(element, "pipeline-empty").textContent).toBe(
+            "未完了の商談はありません"
+        );
+        expect(query(element, "pipeline-total")).toBeNull();
+    });
+
+    it("合計金額・件数とフェーズ別の件数・割合を表示する", async () => {
+        const element = createComponent();
+        getPipeline.emit(PIPELINE);
+        await flushPromises();
+
+        expect(query(element, "pipeline-total").value).toBe(1000000);
+        expect(query(element, "pipeline-open-count").textContent).toBe(
+            "未完了の商談 4 件"
+        );
+
+        const stages = queryAll(element, "pipeline-stage");
+        expect(stages.length).toBe(2);
+        expect(stages[1].textContent).toContain("交渉/レビュー");
+        expect(stages[1].textContent).toContain("3 件");
+        const bar = stages[1].querySelector("lightning-progress-bar");
+        expect(bar.value).toBe(75);
+        expect(bar.ariaLabel).toBe("交渉/レビュー: 3 件");
+    });
+
+    it("期限切れの商談を超過日数付きで表示し、表示しきれない件数を案内する", async () => {
+        const element = createComponent();
+        getPipeline.emit(PIPELINE);
+        await flushPromises();
+
+        expect(query(element, "overdue-count").label).toBe(3);
+        const items = queryAll(element, "overdue-item");
+        expect(items.length).toBe(1);
+        expect(items[0].textContent).toContain("26 日超過");
+        expect(items[0].textContent).toContain("交渉/レビュー");
+        const link = items[0].querySelector("a");
+        expect(link.textContent).toBe("Apex Energy JSC - Renewal");
+        expect(link.getAttribute("href")).toBe(
+            "/lightning/r/006000000000011AAA/view"
+        );
+        expect(
+            items[0].querySelector("lightning-formatted-date-time").value
+        ).toBe("2026-12-01");
+        expect(query(element, "overdue-more").textContent).toBe("ほか 2 件");
+    });
+
+    it("間もなく完了予定の商談を残り日数としきい値付きで表示する", async () => {
+        const element = createComponent();
+        getPipeline.emit(PIPELINE);
+        await flushPromises();
+
+        expect(query(element, "closing-heading").textContent).toBe(
+            "間もなく完了予定の商談（30 日以内）"
+        );
+        const items = queryAll(element, "closing-item");
+        expect(items.length).toBe(1);
+        expect(items[0].textContent).toContain("あと 14 日");
+        // 件数と一覧の件数が同じ場合は「ほか N 件」を表示しない
+        expect(query(element, "closing-more")).toBeNull();
+    });
+
+    it("期限切れ・間もなく完了予定の商談がない場合はそれぞれのメッセージを表示する", async () => {
+        const element = createComponent();
+        getPipeline.emit({
+            ...PIPELINE,
+            closingSoonDays: 14,
+            overdue: [],
+            overdueCount: 0,
+            closingSoon: [],
+            closingSoonCount: 0
+        });
+        await flushPromises();
+
+        expect(query(element, "overdue-empty").textContent).toBe(
+            "期限切れの商談はありません"
+        );
+        expect(query(element, "closing-empty").textContent).toBe(
+            "14 日以内に完了予定の商談はありません"
+        );
+        expect(query(element, "overdue-item")).toBeNull();
+        expect(query(element, "closing-item")).toBeNull();
+    });
+
+    it("商談名をクリックすると商談のレコードページへ遷移する", async () => {
+        const element = createComponent();
+        getPipeline.emit(PIPELINE);
+        await flushPromises();
+
+        query(element, "closing-item").querySelector("a").click();
+
+        expect(mockNavigate).toHaveBeenCalledWith({
+            type: "standard__recordPage",
+            attributes: {
+                recordId: "006000000000012AAA",
                 actionName: "view"
             }
         });

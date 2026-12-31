@@ -136,7 +136,7 @@
                                                                 </template>
                                                             </span>
                                                         </div>
-                                                        <a href={item.url} data-record-id={item.recordId} onclick={handleTimelineItemClick}>{item.title}</a>
+                                                        <a href={item.url} data-record-id={item.recordId} onclick={handleRecordLinkClick}>{item.title}</a>
                                                         <template lwc:if={item.status}>
                                                             <p class="slds-text-body_small">{item.status}</p>
                                                         </template>
@@ -159,7 +159,84 @@
                 <div class="header-column">
                     <lightning-card  variant="Narrow"  title="営業" icon-name="standard:account">
                         <div>
-                            <p>取引先のパイプライン: 合計金額、フェーズ、間もなく完了予定の商談、期限切れの商談</p>
+                            <section class="pipeline slds-p-horizontal_small slds-m-bottom_medium">
+                                <h3 class="slds-text-heading_small slds-m-bottom_x-small">パイプライン</h3>
+                                <template lwc:if={hasPipelineError}>
+                                    <p data-id="pipeline-error" class="slds-text-color_error">{pipelineErrorMessage}</p>
+                                </template>
+                                <template lwc:elseif={isPipelineLoading}>
+                                    <div data-id="pipeline-spinner" class="pipeline__placeholder slds-is-relative">
+                                        <lightning-spinner size="small" alternative-text="パイプラインを読み込み中"></lightning-spinner>
+                                    </div>
+                                </template>
+                                <template lwc:elseif={isPipelineEmpty}>
+                                    <p data-id="pipeline-empty" class="slds-text-color_weak">未完了の商談はありません</p>
+                                </template>
+                                <template lwc:elseif={hasPipelineData}>
+                                    <div class="slds-m-bottom_small">
+                                        <lightning-formatted-number data-id="pipeline-total" class="slds-text-heading_medium" value={pipelineTotalAmount} format-style="currency"></lightning-formatted-number>
+                                        <p data-id="pipeline-open-count" class="slds-text-body_small slds-text-color_weak">未完了の商談 {pipelineOpenCount} 件</p>
+                                    </div>
+
+                                    <h4 class="slds-text-title_caps slds-m-bottom_x-small">フェーズ別</h4>
+                                    <ul class="slds-m-bottom_small">
+                                        <template for:each={pipelineStages} for:item="stage">
+                                            <li key={stage.stageName} data-id="pipeline-stage" class="slds-m-bottom_x-small">
+                                                <div class="slds-grid slds-grid_align-spread">
+                                                    <span class="slds-text-body_regular">{stage.label}</span>
+                                                    <span class="slds-text-body_small">{stage.count} 件 ・ <lightning-formatted-number value={stage.amount} format-style="currency"></lightning-formatted-number></span>
+                                                </div>
+                                                <lightning-progress-bar value={stage.percent} size="small" aria-label={stage.ariaLabel}></lightning-progress-bar>
+                                            </li>
+                                        </template>
+                                    </ul>
+
+                                    <div class="slds-grid slds-grid_vertical-align-center slds-m-bottom_x-small">
+                                        <h4 class="slds-text-title_caps">期限切れの商談</h4>
+                                        <lightning-badge data-id="overdue-count" class="slds-m-left_x-small slds-theme_error" label={overdueCount}></lightning-badge>
+                                    </div>
+                                    <template lwc:if={hasOverdue}>
+                                        <ul class="slds-m-bottom_small">
+                                            <template for:each={overdueOpps} for:item="opp">
+                                                <li key={opp.recordId} data-id="overdue-item" class="slds-m-bottom_x-small">
+                                                    <a href={opp.url} data-record-id={opp.recordId} onclick={handleRecordLinkClick}>{opp.name}</a>
+                                                    <p class="slds-text-body_small">
+                                                        <span class="slds-text-color_error">完了予定日 <lightning-formatted-date-time value={opp.closeDate} year="numeric" month="2-digit" day="2-digit" time-zone="UTC"></lightning-formatted-date-time>（{opp.days} 日超過）</span>
+                                                        <span class="slds-text-color_weak"> ・ {opp.stageLabel} ・ <lightning-formatted-number value={opp.amount} format-style="currency"></lightning-formatted-number></span>
+                                                    </p>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                        <template lwc:if={overdueMoreCount}>
+                                            <p data-id="overdue-more" class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">ほか {overdueMoreCount} 件</p>
+                                        </template>
+                                    </template>
+                                    <template lwc:else>
+                                        <p data-id="overdue-empty" class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">期限切れの商談はありません</p>
+                                    </template>
+
+                                    <div class="slds-grid slds-grid_vertical-align-center slds-m-bottom_x-small">
+                                        <h4 data-id="closing-heading" class="slds-text-title_caps">間もなく完了予定の商談（{closingSoonDays} 日以内）</h4>
+                                        <lightning-badge data-id="closing-count" class="slds-m-left_x-small slds-theme_warning" label={closingSoonCount}></lightning-badge>
+                                    </div>
+                                    <template lwc:if={hasClosingSoon}>
+                                        <ul>
+                                            <template for:each={closingSoonOpps} for:item="opp">
+                                                <li key={opp.recordId} data-id="closing-item" class="slds-m-bottom_x-small">
+                                                    <a href={opp.url} data-record-id={opp.recordId} onclick={handleRecordLinkClick}>{opp.name}</a>
+                                                    <p class="slds-text-body_small slds-text-color_weak">完了予定日 <lightning-formatted-date-time value={opp.closeDate} year="numeric" month="2-digit" day="2-digit" time-zone="UTC"></lightning-formatted-date-time>（あと {opp.days} 日） ・ {opp.stageLabel} ・ <lightning-formatted-number value={opp.amount} format-style="currency"></lightning-formatted-number></p>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                        <template lwc:if={closingSoonMoreCount}>
+                                            <p data-id="closing-more" class="slds-text-body_small slds-text-color_weak">ほか {closingSoonMoreCount} 件</p>
+                                        </template>
+                                    </template>
+                                    <template lwc:else>
+                                        <p data-id="closing-empty" class="slds-text-body_small slds-text-color_weak">{closingSoonDays} 日以内に完了予定の商談はありません</p>
+                                    </template>
+                                </template>
+                            </section>
                             <p>類似取引先が購入した商品に基づくクロスセル／アップセルの提案</p>
                             <p>取引先責任者マップ: 意思決定者、推進者、まだ一度も連絡していない人</p>
                             <p>契約更新日とリスクのある売上</p>

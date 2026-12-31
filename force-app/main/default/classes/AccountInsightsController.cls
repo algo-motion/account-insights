@@ -47,4 +47,18 @@ public with sharing class AccountInsightsController {
             throw new AuraHandledException(e.getMessage());
         }
     }
+
+    /**
+     * @description 指定した取引先のパイプラインを返す。
+     * @param accountId 対象の取引先の Id。
+     * @return 合計金額、フェーズ別の内訳、期限切れ・間もなく完了予定の商談を含む AccountPipelineDTO。
+     */
+    @AuraEnabled(cacheable=true)
+    public static AccountPipelineDTO getPipeline(Id accountId) {
+        try {
+            return AccountInsightsService.getPipeline(accountId);
+        } catch (Exception e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
 }
