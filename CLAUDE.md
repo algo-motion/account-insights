@@ -28,7 +28,7 @@ sf apex run --file <file.apex>
 sf apex tail log --debug-level SFDC_DevConsole
 ```
 
-Apex のテストは `AccountInsightsServiceTest`（休眠判定と `getHealthScore` の最小限のテスト）と `AccountInsightsTimelineTest`（360° タイムライン）にある。`sf apex run test --class-names AccountInsightsServiceTest --class-names AccountInsightsTimelineTest --code-coverage --result-format human --wait 10` で実行する（組織へのデプロイが必要）。ヘルススコアのロジックは、匿名 Apex で `AccountInsightsService.getHealthScore(accountId)` を呼び出してファクターを出力して確認することもできる。
+Apex のテストは `AccountInsightsServiceTest`（休眠判定と `getHealthScore` の最小限のテスト）、`AccountInsightsTimelineTest`（360° タイムライン）、`AccountInsightsPipelineTest`（パイプライン）にある。`sf apex run test --class-names AccountInsightsServiceTest --class-names AccountInsightsTimelineTest --class-names AccountInsightsPipelineTest --code-coverage --result-format human --wait 10` で実行する（組織へのデプロイが必要）。ヘルススコアのロジックは、匿名 Apex で `AccountInsightsService.getHealthScore(accountId)` を呼び出してファクターを出力して確認することもできる。
 
 ## アーキテクチャ
 
