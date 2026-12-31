@@ -85,6 +85,14 @@ public with sharing class AccountInsightsService {
         }
     };
     /**
+     * @description パイプラインで「間もなく完了予定」とみなす日数。完了予定日が今日からこの日数以内の商談が対象（今日とちょうどこの日数後を含む）。
+     */
+    private static final Integer CLOSING_SOON_DAYS = 30;
+    /**
+     * @description パイプラインの期限切れ・間もなく完了予定の各一覧に表示する最大件数。総件数は別に返す。
+     */
+    private static final Integer PIPELINE_MAX_OPPS = 5;
+    /**
      * @description 件名が空の項目に表示する文言。
      */
     private static final String NO_TITLE = '（件名なし）';
@@ -401,6 +409,127 @@ public with sharing class AccountInsightsService {
         // スコアを再計算
         dto.calcScore();
         return dto;
+    }
+
+    /**
+     * @description 指定した取引先のパイプラインを返す。
+     * 未完了の商談の合計金額と件数、フェーズ別の内訳を集計し、完了予定日が今日より前の商談を期限切れ、今日から CLOSING_SOON_DAYS 日以内の商談を間もなく完了予定に分類する。
+     * 期限切れ・間もなく完了予定の一覧は、それぞれ完了予定日の早い順に最大 PIPELINE_MAX_OPPS 件を返す。
+     * @param accountId 対象の取引先の Id。
+     * @return 合計金額、フェーズ別の内訳、期限切れ・間もなく完了予定の商談を含む AccountPipelineDTO。
+     */
+    public static AccountPipelineDTO getPipeline(Id accountId) {
+        AccountPipelineDTO dto = new AccountPipelineDTO(CLOSING_SOON_DAYS);
+        Date today = Date.today();
+        Date closingSoonEnd = today.addDays(CLOSING_SOON_DAYS);
+        // フェーズの選択リストの順に、件数 0 の内訳を用意しておく
+        Map<String, AccountPipelineDTO.Stage> stagesByName = newPipelineStages();
+
+        // Selector が完了予定日の昇順で返すため、一覧には先頭から上限まで追加すればよい
+        for (
+            Opportunity opp : AccountInsightsSelector.getOpportunitiesForPipeline(
+                accountId
+            )
+        ) {
+            // 金額が未入力の商談は 0 として合計する（件数には含める）
+            Decimal amount = opp.Amount == null ? 0 : opp.Amount;
+            dto.totalAmount += amount;
+            dto.openCount += 1;
+
+            // 選択リストにない（無効化された）フェーズは、値をそのままラベルにして末尾に加える
+            if (!stagesByName.containsKey(opp.StageName)) {
+                stagesByName.put(
+                    opp.StageName,
+                    newPipelineStage(opp.StageName, opp.StageName)
+                );
+            }
+            AccountPipelineDTO.Stage stage = stagesByName.get(opp.StageName);
+            stage.count += 1;
+            stage.amount += amount;
+
+            // 完了予定日で分類する。今日が完了予定日の商談は期限切れではなく「間もなく完了予定」に含め、
+            // closingSoonEnd より先の商談はどちらの一覧にも入れない（合計とフェーズ別の内訳にだけ含める）
+            if (opp.CloseDate < today) {
+                dto.overdueCount += 1;
+                if (dto.overdue.size() < PIPELINE_MAX_OPPS) {
+                    dto.overdue.add(newPipelineOpp(opp, stage.label, today));
+                }
+            } else if (opp.CloseDate <= closingSoonEnd) {
+                dto.closingSoonCount += 1;
+                if (dto.closingSoon.size() < PIPELINE_MAX_OPPS) {
+                    dto.closingSoon.add(
+                        newPipelineOpp(opp, stage.label, today)
+                    );
+                }
+            }
+        }
+
+        // 商談のあるフェーズだけを返す
+        for (AccountPipelineDTO.Stage stage : stagesByName.values()) {
+            if (stage.count > 0) {
+                dto.stages.add(stage);
+            }
+        }
+        return dto;
+    }
+
+    /**
+     * @description 商談のフェーズの選択リストから、件数と金額が 0 の内訳を選択リストの順に作成する。
+     * @return フェーズの API 値から内訳へのマップ（キーは選択リストの順）。
+     */
+    private static Map<String, AccountPipelineDTO.Stage> newPipelineStages() {
+        Map<String, AccountPipelineDTO.Stage> result = new Map<String, AccountPipelineDTO.Stage>();
+        for (
+            Schema.PicklistEntry entry : Opportunity.StageName.getDescribe()
+                .getPicklistValues()
+        ) {
+            result.put(
+                entry.getValue(),
+                newPipelineStage(entry.getValue(), entry.getLabel())
+            );
+        }
+        return result;
+    }
+
+    /**
+     * @description 件数と金額が 0 のフェーズの内訳を作成する。
+     * @param stageName フェーズの API 値。
+     * @param label フェーズの表示ラベル。
+     * @return 作成した内訳。
+     */
+    private static AccountPipelineDTO.Stage newPipelineStage(
+        String stageName,
+        String label
+    ) {
+        AccountPipelineDTO.Stage stage = new AccountPipelineDTO.Stage();
+        stage.stageName = stageName;
+        stage.label = label;
+        stage.count = 0;
+        stage.amount = 0;
+        return stage;
+    }
+
+    /**
+     * @description パイプラインの一覧に表示する商談を作成する。
+     * @param opp 元の商談。
+     * @param stageLabel フェーズの表示ラベル。
+     * @param today 日数の計算の基準日。
+     * @return 作成した商談。days は基準日と完了予定日の差（常に 0 以上）。
+     */
+    private static AccountPipelineDTO.Opp newPipelineOpp(
+        Opportunity opp,
+        String stageLabel,
+        Date today
+    ) {
+        AccountPipelineDTO.Opp item = new AccountPipelineDTO.Opp();
+        item.recordId = opp.Id;
+        item.name = opp.Name;
+        item.amount = opp.Amount;
+        item.closeDate = opp.CloseDate;
+        item.stageLabel = stageLabel;
+        // 期限切れなら超過日数、それ以外なら残り日数になるよう、符号を外す
+        item.days = Math.abs(today.daysBetween(opp.CloseDate));
+        return item;
     }
 
     /**

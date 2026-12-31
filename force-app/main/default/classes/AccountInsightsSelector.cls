@@ -245,4 +245,19 @@ public with sharing class AccountInsightsSelector {
             LIMIT :limitRows
         ];
     }
+
+    /**
+     * @description パイプラインに表示する、指定した取引先の未完了の商談を取得する。
+     * @param accountId 対象の取引先の Id。
+     * @return 完了予定日の昇順（同じ日付では商談名の昇順）に並べた商談の一覧。該当する商談がない場合は空のリスト。
+     */
+    public static List<Opportunity> getOpportunitiesForPipeline(Id accountId) {
+        return [
+            SELECT Id, Name, StageName, Amount, CloseDate
+            FROM Opportunity
+            WHERE IsClosed = FALSE AND AccountId = :accountId
+            WITH USER_MODE
+            ORDER BY CloseDate ASC, Name ASC
+        ];
+    }
 }
